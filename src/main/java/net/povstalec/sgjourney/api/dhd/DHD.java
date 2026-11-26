@@ -17,6 +17,7 @@ import net.povstalec.sgjourney.common.misc.AutoCache;
 import net.povstalec.sgjourney.common.sgjourney.Address;
 import net.povstalec.sgjourney.common.sgjourney.Dialing;
 import net.povstalec.sgjourney.common.sgjourney.StargateInfo;
+import net.povstalec.sgjourney.common.sgjourney.dhd.CrystalEffectRules;
 import net.povstalec.sgjourney.common.sgjourney.dhd.SGJourneyBlockEntityDHD;
 
 import javax.annotation.Nullable;
@@ -127,7 +128,7 @@ public interface DHD extends AutoCache.IController<DHD, DHDControlledStargate>
 	 */
 	default int autocloseTicks()
 	{
-		return advancedProtocolsActive() ? ControlCrystalItem.AUTOCLOSE_TICKS : 0;
+		return CrystalEffectRules.autocloseTicks(advancedProtocolsActive(), ControlCrystalItem.AUTOCLOSE_TICKS);
 	}
 	
 	//============================================================================================

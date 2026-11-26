@@ -8,6 +8,7 @@ import net.povstalec.sgjourney.common.config.CommonZPMConfig;
 import net.povstalec.sgjourney.common.config.SyncedConfig;
 import net.povstalec.sgjourney.common.init.DataComponentInit;
 import net.povstalec.sgjourney.common.items.ZeroPointModule;
+import net.povstalec.sgjourney.common.sgjourney.EnergyRules;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
@@ -51,47 +52,19 @@ public abstract class ZeroPointEnergy extends SGJourneyEnergy
 		if(!canExtract() || entropy >= SyncedConfig.zpm_max_entropy.get())
             return 0;
 		
-		long energy = this.energy;
-		int entropy = this.entropy;
-		long energyExtracted = 0;
-		
-		// Subtract energy from extract until we reach something we can take care of in a single level or run out of energy
-		while(maxExtract >= energy && entropy < SyncedConfig.zpm_max_entropy.get())
-		{
-			maxExtract -= energy;
-			energyExtracted += energy;
-			energy = SyncedConfig.zpm_energy_per_entropy_level.get();
-			entropy++;
-		}
-		
-		// ZPM no longer has energy
-		if(entropy >= SyncedConfig.zpm_max_entropy.get())
-		{
-			if(!simulate)
-			{
-				this.energy = 0;
-				this.entropy = entropy;
-			}
-			
-			if(energyExtracted != 0)
-				onEnergyChanged(energyExtracted, simulate);
-			
-			return energyExtracted;
-		}
-		
-		energy -= maxExtract;
-		energyExtracted += maxExtract;
-		
+		long[] result = EnergyRules.depleteZeroPointEnergy(this.energy, this.entropy, maxExtract,
+				SyncedConfig.zpm_energy_per_entropy_level.get(), SyncedConfig.zpm_max_entropy.get());
+
 		if(!simulate)
 		{
-			this.energy = energy;
-			this.entropy = entropy;
+			this.energy = result[1];
+			this.entropy = (int) result[2];
 		}
-		
-		if(energyExtracted != 0)
-			onEnergyChanged(energyExtracted, simulate);
-		
-		return energyExtracted;
+
+		if(result[0] != 0)
+			onEnergyChanged(result[0], simulate);
+
+		return result[0];
 	}
 	
 	@Override

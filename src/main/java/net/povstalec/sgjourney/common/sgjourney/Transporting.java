@@ -40,7 +40,7 @@ public class Transporting
 		if(traveler.isPassenger() || traveler.getType().is(TagInit.Entities.TRANSPORTER_CANNOT_TELEPORT))
 			return false;
 		
-		return relativePosition.x() * relativePosition.z() <= innerRadius * innerRadius;
+		return TransporterRules.withinTransportRadius(relativePosition.x(), relativePosition.z(), innerRadius);
 	}
 	
 	public static boolean transportTraveler(MinecraftServer server, TransporterConnection connection, Transporter initialTransporter, Transporter receivingTransporter, Entity traveler)

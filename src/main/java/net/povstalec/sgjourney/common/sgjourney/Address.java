@@ -39,11 +39,11 @@ public abstract class Address implements Cloneable, Comparable<Address>
 	public static final String DIMENSION = "dimension";
 	
 	public static final String ADDRESS_DIVIDER = "-";
-	public static final int MIN_DIALED_ADDRESS_LENGTH = 7;
-	public static final int MAX_ADDRESS_LENGTH = 9;
-	public static final int POINT_OF_ORIGIN = 0;
+	public static final int MIN_DIALED_ADDRESS_LENGTH = AddressRules.MIN_DIALED_ADDRESS_LENGTH;
+	public static final int MAX_ADDRESS_LENGTH = AddressRules.MAX_ADDRESS_LENGTH;
+	public static final int POINT_OF_ORIGIN = AddressRules.POINT_OF_ORIGIN;
 	public static final int MIN_SYMBOL = POINT_OF_ORIGIN;
-	public static final int TOTAL_SYMBOLS = 48; // Total symbols (including the Point of Origin)
+	public static final int TOTAL_SYMBOLS = AddressRules.TOTAL_SYMBOLS; // Includes the Point of Origin
 	public static final int MAX_SYMBOL = TOTAL_SYMBOLS - 1;
 	public static final int ADDRESS_GENERATION_SYMBOLS = 36; // Max symbol (exclusive) allowed for normal generation purposes
 	
@@ -108,7 +108,7 @@ public abstract class Address implements Cloneable, Comparable<Address>
 		
 		for(int i = 0; i < addressArray.length; i++)
 		{
-			if(addressArray[i] < MIN_SYMBOL || addressArray[i] > MAX_SYMBOL)
+			if(!AddressRules.isSymbolInRange(addressArray[i]))
 			{
 				final int symbol = addressArray[i];
 				return ParsingResult.failure(Component.translatable("info.sgjourney.address.symbol_out_of_bounds"), () -> { throw new IllegalArgumentException("Address symbol " + symbol + " out of bounds <0, 47>"); });
@@ -159,7 +159,7 @@ public abstract class Address implements Cloneable, Comparable<Address>
 	
 	public boolean hasPointOfOrigin()
 	{
-		return addressArray.length > 0 && lastSymbol() == POINT_OF_ORIGIN; // Point of Origin is guaranteed to be the last
+		return addressArray.length > 0 && AddressRules.hasPointOfOrigin(addressArray.length, lastSymbol());
 	}
 	
 	/**
@@ -167,20 +167,12 @@ public abstract class Address implements Cloneable, Comparable<Address>
 	 */
 	public int regularSymbolCount()
 	{
-		if(hasPointOfOrigin())
-			return addressArray.length - 1;
-		else
-			return addressArray.length;
+		return AddressRules.regularSymbolCount(addressArray.length, hasPointOfOrigin());
 	}
 	
 	public Address.Type getType()
 	{
-		if(hasPointOfOrigin())
-			return Address.Type.fromLength(addressArray.length);
-		else if(addressArray.length == MAX_ADDRESS_LENGTH)
-			return Address.Type.fromLength(MAX_ADDRESS_LENGTH);
-		else
-			return Address.Type.fromLength(addressArray.length + 1);
+		return Address.Type.fromLength(AddressRules.effectiveChevronCount(addressArray.length, hasPointOfOrigin()));
 	}
 	
 	public ChatFormatting getChatFormatting()
@@ -241,20 +233,19 @@ public abstract class Address implements Cloneable, Comparable<Address>
 	
 	public boolean hasMinValidLength()
 	{
-		return addressArray.length >= MIN_DIALED_ADDRESS_LENGTH;
+		return AddressRules.hasMinValidLength(addressArray.length);
 	}
 	
 	public boolean canBeDialed()
 	{
-		if(hasPointOfOrigin())
-			return hasMinValidLength();
-		
-		return addressArray.length == MAX_ADDRESS_LENGTH;
+		boolean hasOrigin = hasPointOfOrigin();
+		boolean hasMinValidLength = hasOrigin && hasMinValidLength();
+		return AddressRules.canBeDialed(addressArray.length, hasOrigin, hasMinValidLength);
 	}
 	
 	public boolean hasPointOfOriginOrMaxLength()
 	{
-		return hasPointOfOrigin() || addressArray.length == MAX_ADDRESS_LENGTH;
+		return AddressRules.hasPointOfOriginOrMaxLength(addressArray.length, hasPointOfOrigin());
 	}
 	
 	public void saveToCompoundTag(CompoundTag tag, String addressKey)
@@ -303,29 +294,11 @@ public abstract class Address implements Cloneable, Comparable<Address>
 		if(this == object)
 			return true;
 		else if(object instanceof Address address)
-		{
-			int length = Math.max(this.getLength(), address.getLength());
-			for(int i = 0; i < length; i++)
-			{
-				if(this.symbolAt(i) != address.symbolAt(i))
-					return false;
-			}
-			
-			return true;
-		}
+			return AddressRules.addressesMatch(this.addressArray, address.addressArray);
 		else if(object instanceof AddressFilterInfo.HiddenAddress hiddenAddress)
 			return equals(hiddenAddress.address());
 		else if(object instanceof int[] array)
-		{
-			int length = Math.max(this.getLength(), array.length);
-			for(int i = 0; i < length; i++)
-			{
-				if(this.symbolAt(i) != ArrayHelper.zeroNumAt(array, i))
-					return false;
-			}
-			
-			return true;
-		}
+			return AddressRules.addressesMatch(this.addressArray, array);
 		
 		return false;
 	}
@@ -403,24 +376,7 @@ public abstract class Address implements Cloneable, Comparable<Address>
 		if(size > MAX_ADDRESS_LENGTH)
 			throw new IllegalArgumentException("Address is too long <0, 9>");
 		
-		Random random = new Random(seed);
-		int[] addressArray = new int[size];
-		boolean isValid = false;
-		
-		while(!isValid)
-		{
-			for(int i = 0; i < size; i++)
-			{
-				if(i == 0 && prefix > 0 && prefix < limit)
-					addressArray[i] = prefix;
-				else
-					addressArray[i] = random.nextInt(1, limit);
-			}
-			if(ArrayHelper.differentNumbers(addressArray))
-				isValid = true;
-		}
-		
-		return addressArray;
+		return AddressGenerationRules.generate(prefix, size, limit, seed);
 	}
 	
 	public abstract void write(FriendlyByteBuf buffer);
@@ -587,7 +543,7 @@ public abstract class Address implements Cloneable, Comparable<Address>
 		public static Address.Immutable extendWithPointOfOrigin(Address.Immutable address)
 		{
 			// The second check is here in case the last symbol is not the usual Point of Origin
-			if(!address.hasPointOfOrigin() && !address.isEmpty() && address.addressArray.length < MAX_ADDRESS_LENGTH)
+			if(AddressRules.shouldAppendPointOfOrigin(address.addressArray.length, address.hasPointOfOrigin()))
 				return new Immutable(ArrayHelper.growIntArray(address.addressArray, POINT_OF_ORIGIN));
 			
 			return address;
@@ -699,10 +655,7 @@ public abstract class Address implements Cloneable, Comparable<Address>
 		
 		public boolean canGrow()
 		{
-			if(hasPointOfOrigin())
-				return false;
-			
-			return addressArray.length < MAX_ADDRESS_LENGTH;
+			return AddressRules.canGrow(addressArray.length, hasPointOfOrigin());
 		}
 		
 		public Mutable fromArray(int... addressArray)

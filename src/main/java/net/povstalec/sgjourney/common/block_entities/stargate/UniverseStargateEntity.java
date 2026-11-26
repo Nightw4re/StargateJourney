@@ -1,5 +1,7 @@
 package net.povstalec.sgjourney.common.block_entities.stargate;
 
+import net.povstalec.sgjourney.common.sgjourney.InterfaceSignalRules;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -338,17 +340,13 @@ public class UniverseStargateEntity extends RotatingStargateEntity<UniverseBlock
 	@Override
 	public int getRedstoneSymbolOutput()
 	{
-		int currentSymbol = getCurrentSymbol();
-		if(currentSymbol == -1)
-			return 0;
-		
-		return currentSymbol % 12 + 1;
+		return InterfaceSignalRules.universeSymbol(getCurrentSymbol());
 	}
 	
 	@Override
 	public int getRedstoneSegmentOutput()
 	{
-		return ((rotation / ROTATION_THIRD) + 1) * 5;
+		return InterfaceSignalRules.universeSegment(rotation, ROTATION_THIRD);
 	}
 	
 	@Override

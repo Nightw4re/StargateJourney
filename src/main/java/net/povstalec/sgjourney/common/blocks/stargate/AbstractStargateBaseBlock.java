@@ -47,6 +47,7 @@ import net.povstalec.sgjourney.common.init.DataComponentInit;
 import net.povstalec.sgjourney.common.config.CommonStargateNetworkConfig;
 import net.povstalec.sgjourney.common.init.ItemInit;
 import net.povstalec.sgjourney.common.items.StargateVariantItem;
+import net.povstalec.sgjourney.common.sgjourney.GateVariantRules;
 import net.povstalec.sgjourney.common.misc.InventoryUtil;
 import net.povstalec.sgjourney.common.sgjourney.Address;
 import net.povstalec.sgjourney.common.sgjourney.StargateInfo;
@@ -88,7 +89,7 @@ public abstract class AbstractStargateBaseBlock extends AbstractStargateBlock im
 					
 					stargate.setVariant(StargateJourney.EMPTY_LOCATION);
 					
-					if(!player.isCreative())
+					if(GateVariantRules.consumes(player.isCreative(), 0))
 						stack.shrink(1);
 				}
 				
@@ -108,18 +109,19 @@ public abstract class AbstractStargateBaseBlock extends AbstractStargateBlock im
 				{
 					if(!stargate.hasPermissions(player, true))
 						return false;
-					else if(variant.equals(stargate.getVariant()))
-					{
-						player.displayClientMessage(Component.translatable("block.sgjourney.stargate.same_variant"), true);
-						return true;
-					}
-					
 					RegistryAccess registries = level.getServer().registryAccess();
 			        Registry<StargateVariant> variantRegistry = registries.registryOrThrow(StargateVariant.REGISTRY_KEY);
 			        
 			        Optional<StargateVariant> stargateVariant = Optional.ofNullable(variantRegistry.get(variant));
 					
-					if(stargateVariant.isPresent() && !stargate.canApplyVariant(stargateVariant.get()))
+					int action = GateVariantRules.action(variant.equals(stargate.getVariant()), stargateVariant.isPresent(),
+                            stargateVariant.isEmpty() || stargate.canApplyVariant(stargateVariant.get()));
+                    if(action == 1)
+                    {
+                        player.displayClientMessage(Component.translatable("block.sgjourney.stargate.same_variant"), true);
+                        return true;
+                    }
+                    if(action == 2)
 					{
 						player.displayClientMessage(Component.translatable("block.sgjourney.stargate.incorrect_stargate_type"), true);
 						return true;
@@ -127,7 +129,7 @@ public abstract class AbstractStargateBaseBlock extends AbstractStargateBlock im
 					
 					stargate.setVariant(variant);
 					
-					if(!player.isCreative())
+					if(GateVariantRules.consumes(player.isCreative(), 0))
 						stack.shrink(1);
 					
 					return true;

@@ -15,9 +15,9 @@ public abstract class TransporterID implements Cloneable, Comparable<Transporter
 	public static final String TRANSPORTER_ID = "transporter_id";
 	public static final String DIVIDER = "-";
 	
-	public static final byte FULL_ID_LENGTH = 7;
-	public static final byte MIN_SYMBOL = 1;
-	public static final byte MAX_SYMBOL = 8;
+	public static final byte FULL_ID_LENGTH = TransporterRules.FULL_ID_LENGTH;
+	public static final byte MIN_SYMBOL = TransporterRules.MIN_SYMBOL;
+	public static final byte MAX_SYMBOL = TransporterRules.MAX_SYMBOL;
 	
 	protected int[] idArray = new int[0];
 	
@@ -56,12 +56,12 @@ public abstract class TransporterID implements Cloneable, Comparable<Transporter
 	
 	public static ParsingResult intArrayParsingResult(int[] idArray)
 	{
-		if(idArray.length > FULL_ID_LENGTH)
+		if(!TransporterRules.acceptsIdLength(idArray.length))
 			return ParsingResult.failure(Component.translatable("info.sgjourney.transporter_id.too_long"), () -> { throw new IllegalArgumentException("Transporter ID is too long <0, 7>"); });
 		
 		for(int j : idArray)
 		{
-			if(j < MIN_SYMBOL || j > MAX_SYMBOL)
+			if(!TransporterRules.acceptsSymbol(j))
 				return ParsingResult.failure(Component.translatable("info.sgjourney.transporter_id.symbol_out_of_bounds"), () -> { throw new IllegalArgumentException("Transporter ID symbol " + j + " out of bounds <1, 8>"); });
 		}
 		
@@ -88,7 +88,7 @@ public abstract class TransporterID implements Cloneable, Comparable<Transporter
 	
 	public boolean isValid()
 	{
-		return getLength() == FULL_ID_LENGTH;
+		return TransporterRules.isIdComplete(getLength());
 	}
 	
 	public ChatFormatting getChatFormatting()
@@ -171,15 +171,7 @@ public abstract class TransporterID implements Cloneable, Comparable<Transporter
 	
 	public static int[] randomTransporterIDArray(long seed)
 	{
-		Random random = new Random(seed);
-		int[] addressArray = new int[FULL_ID_LENGTH];
-		
-		for(int i = 0; i < FULL_ID_LENGTH; i++)
-		{
-			addressArray[i] = random.nextInt(1, MAX_SYMBOL + 1);
-		}
-		
-		return addressArray;
+		return AddressGenerationRules.sample(0, FULL_ID_LENGTH, MAX_SYMBOL + 1, seed, false);
 	}
 	
 	@Override

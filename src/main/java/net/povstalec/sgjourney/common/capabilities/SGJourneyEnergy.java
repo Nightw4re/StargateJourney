@@ -7,6 +7,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.povstalec.sgjourney.common.sgjourney.EnergyRules;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class SGJourneyEnergy implements IEnergyStorage, INBTSerializable<Tag>
@@ -37,7 +38,7 @@ public abstract class SGJourneyEnergy implements IEnergyStorage, INBTSerializabl
         if(!canReceive())
             return 0;
 		
-        long energyReceived = Math.min(getTrueMaxEnergyStored() - energy, Math.min(maxReceive(), maxReceive));
+        long energyReceived = EnergyRules.receivedEnergy(energy, getTrueMaxEnergyStored(), maxReceive(), maxReceive);
         if(!simulate)
         	energy += energyReceived;
 
@@ -62,7 +63,7 @@ public abstract class SGJourneyEnergy implements IEnergyStorage, INBTSerializabl
 		if(!canExtract())
             return 0;
 		
-		return depleteEnergy(Math.min(maxExtract(), maxExtract), simulate);
+		return depleteEnergy(EnergyRules.limitedExtraction(maxExtract(), maxExtract), simulate);
 	}
 	
 	/**
@@ -74,7 +75,7 @@ public abstract class SGJourneyEnergy implements IEnergyStorage, INBTSerializabl
 	 */
 	public long depleteEnergy(long maxExtract, boolean simulate)
 	{
-		long energyExtracted = Math.min(energy, maxExtract);
+		long energyExtracted = EnergyRules.depletedEnergy(energy, maxExtract);
 		if(!simulate)
 			energy -= energyExtracted;
 		
@@ -132,7 +133,7 @@ public abstract class SGJourneyEnergy implements IEnergyStorage, INBTSerializabl
     
     public boolean canReceive(long receivedEnergy)
 	{
-		return energy + receivedEnergy <= getTrueMaxEnergyStored();
+		return EnergyRules.generationFits(EnergyRules.generationTotal(energy, receivedEnergy), getTrueMaxEnergyStored());
 	}
 	
 	public boolean hasEnergy(long energy)
@@ -265,7 +266,7 @@ public abstract class SGJourneyEnergy implements IEnergyStorage, INBTSerializabl
 	
 	public static int regularEnergy(long energy)
     {
-    	return (int) Math.min(Integer.MAX_VALUE, energy);
+		return EnergyRules.regularEnergy(energy);
     }
 	
 	public static String energyToString(long energy)
@@ -297,12 +298,7 @@ public abstract class SGJourneyEnergy implements IEnergyStorage, INBTSerializabl
 	
 	public static long energyToTarget(long energyTarget, long energyStored, long maxExtract)
 	{
-		long needed = energyTarget - energyStored;
-		
-		if(needed < 0)
-			return 0;
-		
-		return Math.min(needed, maxExtract);
+		return EnergyRules.energyToTarget(energyTarget, energyStored, maxExtract);
 	}
 	
 	

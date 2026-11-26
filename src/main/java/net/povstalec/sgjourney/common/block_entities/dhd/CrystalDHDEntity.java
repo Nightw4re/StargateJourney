@@ -19,6 +19,7 @@ import net.povstalec.sgjourney.common.sgjourney.Address;
 import net.povstalec.sgjourney.common.sgjourney.StargateConnection;
 import net.povstalec.sgjourney.common.sgjourney.StargateInfo;
 import net.povstalec.sgjourney.api.dhd.DHD;
+import net.povstalec.sgjourney.common.sgjourney.dhd.CrystalEffectRules;
 import net.povstalec.sgjourney.common.sgjourney.dhd.SGJourneyBlockEntityDHD;
 import net.povstalec.sgjourney.common.sgjourney.memory_entry.StargateConnectionEntry;
 import net.povstalec.sgjourney.api.stargate.DHDControlledStargate;
@@ -182,15 +183,13 @@ public abstract class CrystalDHDEntity<D extends SGJourneyBlockEntityDHD<?>> ext
 				// Check if the DHD has a Control Crystal
 				advancedProtocolsActive = !crystalHandler.getStackInSlot(0).isEmpty();
 				
-				// If there are 4 regular crystals or 3 advanced crystals
-				if(crystalCache.energyCrystals().count(false) >= 4 || crystalCache.energyCrystals().count(true) >= 3)
-					energyTarget = -1;
+				if(CrystalEffectRules.hasUnlimitedEnergyLimit(crystalCache.energyCrystals().count(false), crystalCache.energyCrystals().count(true)))
+					energyTarget = CrystalEffectRules.UNLIMITED;
 				else
 					crystalCache.energyCrystals().forEach(slot -> energyTarget += slot.crystal.energyTargetIncrease());
 				
-				// If there are 4 regular crystals or 3 advanced crystals
-				if(crystalCache.transferCrystals().count(false) >= 4 || crystalCache.transferCrystals().count(true) >= 3)
-					maxEnergyTransfer = -1;
+				if(CrystalEffectRules.hasUnlimitedEnergyLimit(crystalCache.transferCrystals().count(false), crystalCache.transferCrystals().count(true)))
+					maxEnergyTransfer = CrystalEffectRules.UNLIMITED;
 				else
 					crystalCache.transferCrystals().forEach(slot -> maxEnergyTransfer += slot.crystal.getMaxTransfer());
 				
@@ -204,10 +203,11 @@ public abstract class CrystalDHDEntity<D extends SGJourneyBlockEntityDHD<?>> ext
 				crystalCache.communicationCrystals().forEach(slot ->
 				{
 					// Collect frequencies of different Communication Crystals and interpret them as networks the Stargate is in
-					if(CommunicationCrystalItem.hasFrequency(crystalHandler.getStackInSlot(slot.index)))
-						networks.add(CommunicationCrystalItem.getFrequency(crystalHandler.getStackInSlot(slot.index)));
-					else
+					ItemStack stack = crystalHandler.getStackInSlot(slot.index);
+					if(CrystalEffectRules.contributesToCommunicationRange(CommunicationCrystalItem.hasFrequency(stack)))
 						maxConnectionDistance += slot.crystal.getRangeIncrease();
+					else
+						networks.add(CommunicationCrystalItem.getFrequency(stack));
 				});
 				
 				dhdRun(dhd ->

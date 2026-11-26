@@ -11,6 +11,7 @@ import net.povstalec.sgjourney.common.config.SyncedConfig;
 import net.povstalec.sgjourney.common.init.DataComponentInit;
 import net.povstalec.sgjourney.common.misc.ComponentHelper;
 import net.povstalec.sgjourney.common.sgjourney.memory_entry.MemoryEntry;
+import net.povstalec.sgjourney.common.sgjourney.MemoryDisplayRules;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,13 +39,13 @@ public class MemoryCrystalItem extends AbstractCrystalItem
 	@Override
 	public boolean isBarVisible(@NotNull ItemStack stack)
 	{
-		return getMemoryListSize(stack) > 0;
+		return MemoryDisplayRules.visible(getMemoryListSize(stack));
 	}
 	
 	@Override
 	public int getBarWidth(@NotNull ItemStack stack)
 	{
-		return (int) Math.floor(13.0F * (float) getMemoryListSize(stack) / getMemoryCapacity());
+		return MemoryDisplayRules.width(getMemoryListSize(stack), getMemoryCapacity());
 	}
 	
 	@Override

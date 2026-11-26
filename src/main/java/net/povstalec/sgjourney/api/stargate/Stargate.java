@@ -684,28 +684,13 @@ public interface Stargate extends Comparable<Stargate>
 	@Override
 	default int compareTo(@NotNull Stargate other)
 	{
-		// Stargates with a DHD take precedence
-		if(!CommonStargateNetworkConfig.disable_dhd_preference.get())
-		{
-			int dhdRes = Boolean.compare(other.hasDHD(), this.hasDHD());
-			if(dhdRes != 0)
-				return dhdRes;
-		}
-		
-		// Stargates with higher generation take precedence
-		if(!CommonStargateNetworkConfig.disable_stargate_generation_preference.get())
-		{
-			int genRes = other.getGeneration().compareTo(this.getGeneration());
-			if(genRes != 0)
-				return genRes;
-		}
-		
-		// Stargates with more uses take precedence
-		int timesOpenedRes = Integer.compare(other.getTimesOpened(), this.getTimesOpened());
-		if(timesOpenedRes != 0)
-			return timesOpenedRes;
-		
-		return other.get9ChevronAddress().compareTo(this.get9ChevronAddress());
+		boolean preferDHD = !CommonStargateNetworkConfig.disable_dhd_preference.get();
+		boolean preferGeneration = !CommonStargateNetworkConfig.disable_stargate_generation_preference.get();
+		int preference = ConnectionRules.compareGatePreference(preferDHD, preferGeneration,
+				preferDHD && this.hasDHD(), preferDHD && other.hasDHD(),
+				preferGeneration ? this.getGeneration().ordinal() : 0, preferGeneration ? other.getGeneration().ordinal() : 0,
+				this.getTimesOpened(), other.getTimesOpened());
+		return preference != 0 ? preference : other.get9ChevronAddress().compareTo(this.get9ChevronAddress());
 	}
 	
 	//============================================================================================

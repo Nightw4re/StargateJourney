@@ -27,6 +27,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.povstalec.sgjourney.common.entities.PlasmaProjectile;
 import net.povstalec.sgjourney.common.init.*;
+import net.povstalec.sgjourney.common.sgjourney.StaffWeaponRules;
 
 import java.util.Arrays;
 import java.util.List;
@@ -83,29 +84,23 @@ public class StaffWeaponItem extends FluidItem.Holder
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand)
 	{
 		ItemStack stack = player.getItemInHand(hand);
+		ItemStack mainHandStack = player.getItemInHand(InteractionHand.MAIN_HAND);
+		ItemStack offHandStack = player.getItemInHand(InteractionHand.OFF_HAND);
+		int action = StaffWeaponRules.useAction(player.isShiftKeyDown(),
+				offHandStack.getItem() instanceof StaffWeaponItem, mainHandStack.is(ItemInit.MATOK.get()), isOpen(stack));
 		
-		if(player.isShiftKeyDown())
+		if(action == StaffWeaponRules.RELOAD && offHandStack.getItem() instanceof StaffWeaponItem staffWeapon)
 		{
-			ItemStack mainHandStack = player.getItemInHand(InteractionHand.MAIN_HAND);
-			ItemStack offHandStack = player.getItemInHand(InteractionHand.OFF_HAND);
-			
-			// Reloading
-			if(offHandStack.getItem() instanceof StaffWeaponItem staffWeapon)
-			{
-				if(!level.isClientSide() && staffWeapon.swapItemInHand(player, offHandStack, mainHandStack))
-					return InteractionResultHolder.success(offHandStack);
-				
-				return InteractionResultHolder.pass(stack);
-			}
-			// Opening and closing
-			else if(mainHandStack.is(ItemInit.MATOK.get()))
-			{
-				setOpen(level, player, mainHandStack, !isOpen(mainHandStack));
-				player.getCooldowns().addCooldown(this, 15);
-			}
+			if(!level.isClientSide() && staffWeapon.swapItemInHand(player, offHandStack, mainHandStack))
+				return InteractionResultHolder.success(offHandStack);
+			return InteractionResultHolder.pass(stack);
 		}
-		// Shooting
-		else if(isOpen(stack))
+		if(action == StaffWeaponRules.TOGGLE)
+		{
+			setOpen(level, player, mainHandStack, !isOpen(mainHandStack));
+			player.getCooldowns().addCooldown(this, 15);
+		}
+		else if(action == StaffWeaponRules.SHOOT)
 			shoot(level, player, stack);
 		
 		
@@ -130,7 +125,7 @@ public class StaffWeaponItem extends FluidItem.Holder
 	@Override
 	public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player)
 	{
-		return !player.isCreative();
+		return StaffWeaponRules.canAttackBlock(player.isCreative());
 	}
 	
 	@Override
@@ -158,7 +153,8 @@ public class StaffWeaponItem extends FluidItem.Holder
 			else // Not a valid fluid
 				return false;
 			
-			FluidStack depleted = fluidHolder.deplete(drainAmount, IFluidHandler.FluidAction.EXECUTE);
+			FluidStack depleted = fluidHolder.deplete(
+					StaffWeaponRules.fuelToDrain(fluidStack.getAmount(), drainAmount), IFluidHandler.FluidAction.EXECUTE);
 			if(!depleted.isEmpty())
 				return true;
 		}

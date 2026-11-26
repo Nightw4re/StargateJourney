@@ -1,5 +1,7 @@
 package net.povstalec.sgjourney.common.block_entities.stargate;
 
+import net.povstalec.sgjourney.common.sgjourney.InterfaceSignalRules;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -286,16 +288,13 @@ public abstract class StopMotionStargateEntity<SG extends SGJourneyBlockEntitySt
 	
 	protected void moveSymbol()
 	{
-		switch(spinDirection())
-		{
-			case CLOCKWISE -> ++currentSymbol;
-			case ANTICLOCKWISE -> --currentSymbol;
-		}
-		
-		if(currentSymbol > maxSymbolIndex)
-			currentSymbol = 0;
-		else if(currentSymbol < 0)
-			currentSymbol = maxSymbolIndex;
+        int step = switch(spinDirection())
+        {
+            case CLOCKWISE -> 1;
+            case ANTICLOCKWISE -> -1;
+            default -> 0;
+        };
+        currentSymbol = GateVariantRules.stepSymbol(currentSymbol, step, maxSymbolIndex);
 	}
 	
 	public int getLastSymbol()
@@ -309,13 +308,13 @@ public abstract class StopMotionStargateEntity<SG extends SGJourneyBlockEntitySt
 	@Override
 	public int getRedstoneSymbolOutput()
 	{
-		return getLastSymbol() % 12 + 1;
+		return InterfaceSignalRules.stopSymbol(getLastSymbol());
 	}
 	
 	@Override
 	public int getRedstoneSegmentOutput()
 	{
-		return (getLastSymbol() / (totalSymbols / SEGMENTS) + 1) * 5;
+		return InterfaceSignalRules.stopSegment(getLastSymbol(), totalSymbols, SEGMENTS);
 	}
 	
 	@Override

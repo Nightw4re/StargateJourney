@@ -362,7 +362,7 @@ public interface SGJourneyBlockEntityStargate<StargateEntity extends AbstractSta
 			
 			Stargate connectedStargate = incoming ? connection.getDialingStargate() : connection.getDialedStargate();
 			
-			if(!wormholeCandidates.isEmpty() && connection.used())
+			if(WormholeRules.resetsActivityTimer(connection.used(), !wormholeCandidates.isEmpty()))
 				connection.setTimeSinceLastTraveler(0);
 			
 			wormholeEntities(connection, connectedStargate, incoming, wormholeTravel, wormholeCandidates);

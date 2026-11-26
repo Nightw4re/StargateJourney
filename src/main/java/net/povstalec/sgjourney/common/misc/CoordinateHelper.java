@@ -8,6 +8,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.phys.Vec3;
 import net.povstalec.sgjourney.common.blockstates.Orientation;
+import net.povstalec.sgjourney.common.sgjourney.WormholeRules;
 
 public class CoordinateHelper
 {
@@ -15,30 +16,13 @@ public class CoordinateHelper
 	
 	public static double distanceAcrossDimensions(DimensionType dimensionTypeA, Vec3 posA, DimensionType dimensionTypeB, Vec3 posB)
 	{
-		// Take the smallest teleportation scale
-		double teleportationScaleA = DimensionType.getTeleportationScale(dimensionTypeA, dimensionTypeB);
-		double teleportationScaleB = DimensionType.getTeleportationScale(dimensionTypeB, dimensionTypeA);
-		
-		if(teleportationScaleA < teleportationScaleB)
-			return Math.sqrt(posB.distanceToSqr(posA.x * teleportationScaleA, posA.y, posA.z * teleportationScaleA));
-		else if(teleportationScaleB < teleportationScaleA)
-			return Math.sqrt(posA.distanceToSqr(posB.x * teleportationScaleB, posB.y, posB.z * teleportationScaleB));
-		else
-			return posA.distanceTo(posB);
+		return Math.sqrt(distanceAcrossDimensionsSqr(dimensionTypeA, posA, dimensionTypeB, posB));
 	}
 	
 	public static double distanceAcrossDimensionsSqr(DimensionType dimensionTypeA, Vec3 posA, DimensionType dimensionTypeB, Vec3 posB)
 	{
-		// Take the smallest teleportation scale
-		double teleportationScaleA = DimensionType.getTeleportationScale(dimensionTypeA, dimensionTypeB);
-		double teleportationScaleB = DimensionType.getTeleportationScale(dimensionTypeB, dimensionTypeA);
-		
-		if(teleportationScaleA < teleportationScaleB)
-			return posB.distanceToSqr(posA.x * teleportationScaleA, posA.y, posA.z * teleportationScaleA);
-		else if(teleportationScaleB < teleportationScaleA)
-			return posA.distanceToSqr(posB.x * teleportationScaleB, posB.y, posB.z * teleportationScaleB);
-		else
-			return posA.distanceToSqr(posB);
+		return WormholeRules.distanceAcrossDimensionsSqr(dimensionTypeA.coordinateScale(), dimensionTypeB.coordinateScale(),
+				posA.x, posA.y, posA.z, posB.x, posB.y, posB.z);
 	}
 	
 	public static class CoordinateSystems
@@ -125,9 +109,10 @@ public class CoordinateHelper
 		 */
 		public static Vec3 toOrthogonalBasis(Vec3 vector, Vec3 basisX, Vec3 basisY, Vec3 basisZ)
 		{
-			return new Vec3(vector.x() * basisX.x() + vector.y() * basisY.x() + vector.z() * basisZ.x(),
-					vector.x() * basisX.y() + vector.y() * basisY.y() + vector.z() * basisZ.y(),
-					vector.x() * basisX.z() + vector.y() * basisY.z() + vector.z() * basisZ.z());
+			return new Vec3(
+					WormholeRules.worldComponent(vector.x(), vector.y(), vector.z(), basisX.x(), basisY.x(), basisZ.x()),
+					WormholeRules.worldComponent(vector.x(), vector.y(), vector.z(), basisX.y(), basisY.y(), basisZ.y()),
+					WormholeRules.worldComponent(vector.x(), vector.y(), vector.z(), basisX.z(), basisY.z(), basisZ.z()));
 		}
 		
 		/**
@@ -181,11 +166,7 @@ public class CoordinateHelper
 			float initialStargateDirection = Mth.wrapDegrees(initialDirection.toYRot());
 			float destinationStargateDirection = Mth.wrapDegrees(destinationDirection.toYRot());
 			
-			float relativeRot = destinationStargateDirection - initialStargateDirection;
-			
-			yRot = yRot + relativeRot + 180;
-			
-			return yRot;
+			return WormholeRules.rotateYaw(yRot, initialStargateDirection, destinationStargateDirection);
 		}
 		
 		

@@ -16,6 +16,7 @@ import net.povstalec.sgjourney.common.misc.AutoCache;
 import net.povstalec.sgjourney.common.misc.Conversion;
 import net.povstalec.sgjourney.common.misc.Trinary;
 import net.povstalec.sgjourney.common.sgjourney.*;
+import net.povstalec.sgjourney.common.sgjourney.dhd.CrystalEffectRules;
 import net.povstalec.sgjourney.api.dhd.DHD;
 import net.povstalec.sgjourney.api.stargate.DHDControlledStargate;
 import net.povstalec.sgjourney.api.stargate.Stargate;
@@ -154,10 +155,8 @@ public abstract class SGJourneyStargate implements DHDControlledStargate
 	public boolean isNetworkRestricted(Collection<Integer> testedNetworks)
 	{
 		// If Stargate has network restrictions turned on, check if the tested network matches any of the networks Stargate is in
-		if(hasNetworkRestrictions)
-			return Collections.disjoint(getNetworks(), testedNetworks);
-		
-		return false;
+		return hasNetworkRestrictions && TransporterRules.networkRestricted(hasNetworkRestrictions,
+				Collections.disjoint(getNetworks(), testedNetworks));
 	}
 	
 	// Energy
@@ -328,7 +327,7 @@ public abstract class SGJourneyStargate implements DHDControlledStargate
 	@Override
 	public boolean requiresEnergyBypass(int openTime)
 	{
-		return openTime > MAX_OPEN_TIME;
+		return ConnectionRules.exceedsOpenTime(openTime, MAX_OPEN_TIME);
 	}
 	
 	//============================================================================================
@@ -341,10 +340,8 @@ public abstract class SGJourneyStargate implements DHDControlledStargate
 		// Ends the connection automatically once at least one traveler has traveled through the Stargate and a certain amount of time has passed
 		
 		int autocloseTicks = controllerCache().returnOrDefault(DHD::autocloseTicks, 0);
-		if(autocloseTicks <= 0)
-			return Trinary.DEFAULT;
-		
-		return connection.getTimeSinceLastTraveler() > autocloseTicks ? Trinary.TRUE : Trinary.DEFAULT;
+		return CrystalEffectRules.shouldAutoclose(connection.used(), connection.getTimeSinceLastTraveler(), autocloseTicks)
+				? Trinary.TRUE : Trinary.DEFAULT;
 	}
 	
 	@Override

@@ -1,5 +1,6 @@
 package net.povstalec.sgjourney.client.models.block_entity;
 
+import net.povstalec.sgjourney.common.sgjourney.GateVariantRules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -58,15 +59,8 @@ public class MilkyWayStargateModel extends GenericStargateModel<MilkyWayStargate
 	@Override
 	protected boolean isPrimaryChevronOpen(MilkyWayStargateEntity stargate, MilkyWayStargateVariant stargateVariant)
 	{
-		if(stargateVariant.stargateModel().movieChevronLocking())
-		{
-			if(ClientStargateConfig.movie_primary_chevron_opens.get())
-				return stargate.isConnected();
-			else 
-				return false;
-		}
-		
-		return stargate.isChevronOpen();
+        return GateVariantRules.primaryChevronOpen(stargateVariant.stargateModel().movieChevronLocking(),
+                ClientStargateConfig.movie_primary_chevron_opens.get(), stargate.isConnected(), stargate.isChevronOpen());
 	}
 
 	@Override
@@ -96,35 +90,24 @@ public class MilkyWayStargateModel extends GenericStargateModel<MilkyWayStargate
 	@Override
 	protected boolean isChevronOpen(MilkyWayStargateEntity stargate, MilkyWayStargateVariant stargateVariant, int chevronNumber)
 	{
-		if(!stargateVariant.stargateModel().movieChevronLocking())
-			return false;
-		
-		int chevronsRendered = stargate.chevronsRendered();
-		
-		if(stargate.isConnected() && chevronNumber <= chevronsRendered)
-			return true;
-		
-		if(stargate.isChevronOpen())
-		{
-			Address address = stargate.getAddress();
-			if(stargate.getCurrentSymbol() == 0 || address.hasPointOfOriginOrMaxLength())
-			{
-				if(chevronNumber <= chevronsRendered)
-					return true;
-			}
-			else
-			{
-				if(stargate.isCurrentSymbol(address.symbolAt(address.regularSymbolCount() - 1)))
-				{
-					if(AbstractStargateEntity.getChevron(stargate, chevronNumber) == AbstractStargateEntity.getChevron(stargate, chevronsRendered))
-						return true;
-				}
-				else if(AbstractStargateEntity.getChevron(stargate, chevronNumber) == AbstractStargateEntity.getChevron(stargate, chevronsRendered + 1))
-					return true;
-			}
-		}
-		
-		return false;
+        if (!stargateVariant.stargateModel().movieChevronLocking())
+            return false;
+        int rendered = stargate.chevronsRendered();
+        boolean encoded = chevronNumber <= rendered;
+        boolean open = stargate.isChevronOpen();
+        boolean atEnd = false;
+        boolean selected = false;
+        if (open && !(stargate.isConnected() && encoded))
+        {
+            Address address = stargate.getAddress();
+            atEnd = stargate.getCurrentSymbol() == 0 || address.hasPointOfOriginOrMaxLength();
+            if (!atEnd)
+            {
+                int next = stargate.isCurrentSymbol(address.symbolAt(address.regularSymbolCount() - 1)) ? rendered : rendered + 1;
+                selected = AbstractStargateEntity.getChevron(stargate, chevronNumber) == AbstractStargateEntity.getChevron(stargate, next);
+            }
+        }
+        return GateVariantRules.movieSideOpen(stargate.isConnected(), encoded, open, atEnd, selected);
 	}
 
 	@Override
@@ -139,42 +122,16 @@ public class MilkyWayStargateModel extends GenericStargateModel<MilkyWayStargate
 	@Override
 	protected boolean isChevronClosed(MilkyWayStargateEntity stargate, MilkyWayStargateVariant stargateVariant, int chevronNumber)
 	{
-		if(!stargateVariant.stargateModel().movieChevronLocking())
-			return false;
-		
-		int chevronsRendered = stargate.chevronsRendered();
-		
-		if(stargate.isConnected() && chevronNumber <= chevronsRendered)
-			return true;
-		
-		if(stargate.isChevronOpen())
-		{
-			Address address = stargate.getAddress();
-			if(stargate.getCurrentSymbol() == 0 || address.hasPointOfOriginOrMaxLength())
-			{
-				if(chevronNumber <= chevronsRendered)
-					return true;
-			} else
-			{
-				if(stargate.isCurrentSymbol(address.symbolAt(address.regularSymbolCount() - 1)))
-				{
-					if(AbstractStargateEntity.getChevron(stargate, chevronNumber) == AbstractStargateEntity.getChevron(stargate, chevronsRendered))
-						return true;
-				} else if(AbstractStargateEntity.getChevron(stargate, chevronNumber) == AbstractStargateEntity.getChevron(stargate, chevronsRendered + 1))
-					return true;
-			}
-		}
-		
-		if(ClientStargateConfig.alternate_movie_chevron_locking.get() && chevronNumber <= chevronsRendered)
-			return true;
-		
-		return false;
+        if (!stargateVariant.stargateModel().movieChevronLocking())
+            return false;
+        return GateVariantRules.movieSideLowered(isChevronOpen(stargate, stargateVariant, chevronNumber),
+                ClientStargateConfig.alternate_movie_chevron_locking.get(), chevronNumber <= stargate.chevronsRendered());
 	}
 	
 	@Override
 	public StargateInfo.SymbolState symbolState(MilkyWayStargateEntity stargate, MilkyWayStargateVariant stargateVariant, int symbol)
 	{
-		if(stargate.isChevronOpen() && stargate.getCurrentSymbol() == symbol)
+		if(GateVariantRules.encodingGlyph(stargate.isChevronOpen(), stargate.getCurrentSymbol(), symbol))
 			return StargateInfo.SymbolState.ENCODING;
 		
 		return super.symbolState(stargate, stargateVariant, symbol);

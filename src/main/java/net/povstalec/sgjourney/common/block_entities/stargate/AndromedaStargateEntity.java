@@ -119,10 +119,7 @@ public class AndromedaStargateEntity extends StopMotionStargateEntity<AndromedaB
 		{
 			if(waitTicks != 0)
 			{
-				if(waitTicks >= MAX_WAIT_TICKS)
-					waitTicks = 0;
-				else
-					waitTicks++;
+				waitTicks = GateVariantRules.afterWaitTick(waitTicks, MAX_WAIT_TICKS);
 				return;
 			}
 			
@@ -165,17 +162,8 @@ public class AndromedaStargateEntity extends StopMotionStargateEntity<AndromedaB
 	
 	public RotationDirection bestRotationDirection(int desiredSymbol)
 	{
-		int start = getAddress().lastSymbol();
-		
-		if(desiredSymbol < start)
-			desiredSymbol += maxSymbolIndex;
-		
-		int difference = desiredSymbol - start;
-		
-		if(difference >= maxSymbolIndex / 2)
-			return RotationDirection.ANTICLOCKWISE;
-		else
-			return RotationDirection.CLOCKWISE;
+        return GateVariantRules.andromedaBestAnticlockwise(getAddress().lastSymbol(), desiredSymbol, maxSymbolIndex)
+                ? RotationDirection.ANTICLOCKWISE : RotationDirection.CLOCKWISE;
 	}
 	
 	@Override

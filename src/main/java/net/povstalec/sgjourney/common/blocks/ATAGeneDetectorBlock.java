@@ -1,6 +1,7 @@
 package net.povstalec.sgjourney.common.blocks;
 
 import java.util.List;
+import net.povstalec.sgjourney.common.sgjourney.GeneDetectorRules;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -121,10 +122,9 @@ public class ATAGeneDetectorBlock extends Block implements AncientTech
 		
 		int newSignalStrength = level.getBestNeighborSignal(pos);
 		
-		if(newSignalStrength > signalStrength || newSignalStrength == 0)
-			signalStrength = newSignalStrength;
+		signalStrength = GeneDetectorRules.nextStrength(signalStrength, newSignalStrength);
 		
-		if(level.hasNeighborSignal(pos) && signalStrength == newSignalStrength)
+		if(GeneDetectorRules.shouldScan(level.hasNeighborSignal(pos), signalStrength, newSignalStrength))
 		{
 			int measured = detectATAGene(state, level, pos, (double) signalStrength * 2);
 			

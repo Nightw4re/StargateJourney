@@ -43,6 +43,7 @@ import net.povstalec.sgjourney.common.sgjourney.PointOfOrigin;
 import net.povstalec.sgjourney.common.sgjourney.StargateInfo;
 import net.povstalec.sgjourney.common.sgjourney.Symbols;
 import net.povstalec.sgjourney.api.dhd.DHD;
+import net.povstalec.sgjourney.common.sgjourney.dhd.DhdRules;
 import net.povstalec.sgjourney.common.sgjourney.dhd.SGJourneyBlockEntityDHD;
 import net.povstalec.sgjourney.common.sgjourney.info.SymbolInfo;
 import net.povstalec.sgjourney.api.stargate.BlockEntityStargate;
@@ -276,7 +277,8 @@ public abstract class AbstractDHDEntity<D extends SGJourneyBlockEntityDHD<?>> ex
 					if(stargate != null)
 					{
 						// Check if the Stargate at the saved pos is the same Stargate
-						return stargateCache.getCached() == stargate && CoordinateHelper.Relative.distanceSqr(stargatePos, getBlockPos()) <= getMaxConnectionDistanceSqr();
+						return stargateCache.getCached() == stargate && DhdRules.withinConnectionRange(
+								CoordinateHelper.Relative.distanceSqr(stargatePos, getBlockPos()), getMaxConnectionDistanceSqr());
 					}
 				}
 				
@@ -732,7 +734,7 @@ public abstract class AbstractDHDEntity<D extends SGJourneyBlockEntityDHD<?>> ex
 	
 	public void pressButton(int index)
 	{
-		if(index < 0)
+		if(DhdRules.isCenterButton(index))
 		{
 			if(REQUIRE_ENERGY && energyStorage.getTrueEnergyStored() < buttonPressEnergyCost())
 				sendMessageToNearbyPlayers(Component.translatable("message.sgjourney.dhd.error.not_enough_energy").withStyle(ChatFormatting.DARK_RED), DHD_INFO_DISTANCE);

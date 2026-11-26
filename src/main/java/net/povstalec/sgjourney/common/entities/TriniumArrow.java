@@ -9,14 +9,15 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.povstalec.sgjourney.common.init.EntityInit;
 import net.povstalec.sgjourney.common.init.ItemInit;
 import net.povstalec.sgjourney.common.init.TagInit;
+import net.povstalec.sgjourney.common.sgjourney.TriniumArrowRules;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;
 
 public class TriniumArrow extends AbstractArrow
 {
-	public static final double MIN_BREAK_SPEED = 2; // Minimum speed needed to break blocks
-	public static final double MIN_BREAK_SPEED_SQR = MIN_BREAK_SPEED * MIN_BREAK_SPEED;
+	public static final double MIN_BREAK_SPEED = TriniumArrowRules.MIN_BREAK_SPEED; // Minimum speed needed to break blocks
+	public static final double MIN_BREAK_SPEED_SQR = TriniumArrowRules.MIN_BREAK_SPEED_SQR;
 	
 	public TriniumArrow(EntityType<? extends AbstractArrow> type, Level level)
 	{
@@ -37,7 +38,7 @@ public class TriniumArrow extends AbstractArrow
 	@Override
 	protected void onHitBlock(BlockHitResult blockHitResult)
 	{
-		if(this.level().getBlockState(blockHitResult.getBlockPos()).is(TagInit.Blocks.TRINIUM_ARROW_CAN_BREAK) && this.getDeltaMovement().lengthSqr() >= MIN_BREAK_SPEED_SQR)
+		if(TriniumArrowRules.breaksBlock(this.level().getBlockState(blockHitResult.getBlockPos()).is(TagInit.Blocks.TRINIUM_ARROW_CAN_BREAK), this.getDeltaMovement().lengthSqr()))
 			this.level().destroyBlock(blockHitResult.getBlockPos(), true);
 		else
 			super.onHitBlock(blockHitResult);

@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.povstalec.sgjourney.common.recipe.ProgressRecipe;
+import net.povstalec.sgjourney.common.sgjourney.MachineProgressRules;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
@@ -125,31 +126,25 @@ public abstract class ProgressRecipeEnergyBlockEntity<R extends ProgressRecipe<I
 	{
 		getRecipe().ifPresentOrElse(recipe -> // Has base ingredients, progress
 		{
-			if(canOutput(recipe.value())) // Check if output can stack
+			boolean outputAvailable = canOutput(recipe.value());
+			int total = recipe.value().getProgressTime();
+			if(outputAvailable)
+				maxProgress = total;
+			int action = MachineProgressRules.action(true, outputAvailable, progress, total,
+					outputAvailable && progress < total && energyStorage.hasEnergy(energyPerProgressTick()));
+			if(action == 2)
 			{
-				maxProgress = recipe.value().getProgressTime(); // Update max progress time
-				
-				if(progress < recipe.value().getProgressTime()) // Progress recipe
-				{
-					if(energyStorage.hasEnergy(energyPerProgressTick()))
-					{
-						energyStorage.depleteEnergy(energyPerProgressTick(), false);
-						progress++;
-						
-						updateClient();
-						setChanged();
-					}
-				}
-				else if(progress >= recipe.value().getProgressTime()) // Wait until it's possible to output
-				{
-					if(tryCreateOutput(recipe.value()))
-					{
-						depleteIngredients(recipe.value());
-						resetProgress();
-					}
-				}
+				energyStorage.depleteEnergy(energyPerProgressTick(), false);
+				progress++;
+				updateClient();
+				setChanged();
 			}
-			else
+			else if(action == 3 && tryCreateOutput(recipe.value()))
+			{
+				depleteIngredients(recipe.value());
+				resetProgress();
+			}
+			else if(action == 0)
 				resetProgress();
 		}, this::resetProgress); // Doesn't have base ingredients, stop progress
 	}

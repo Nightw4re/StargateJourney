@@ -25,6 +25,7 @@ import net.povstalec.sgjourney.common.compatibility.cctweaked.peripherals.Transc
 import net.povstalec.sgjourney.common.config.CommonTransmissionConfig;
 import net.povstalec.sgjourney.common.init.BlockEntityInit;
 import net.povstalec.sgjourney.common.sgjourney.ITransmissionReceiver;
+import net.povstalec.sgjourney.common.sgjourney.TransceiverRules;
 
 public class TransceiverEntity extends BlockEntity implements ITransmissionReceiver
 {
@@ -226,17 +227,15 @@ public class TransceiverEntity extends BlockEntity implements ITransmissionRecei
 	{
 		if(!editingFrequency)
 		{
-			if(idc.length() >= 16)
+			if(!TransceiverRules.canAppendCode(idc.length()))
 				return;
 			
 			idc = idc + String.valueOf(number);
 		}
 		else
 		{
-			long tempFrequency = frequency;
-			tempFrequency = tempFrequency * 10 + number;
-			
-			if(tempFrequency > Integer.MAX_VALUE)
+			long tempFrequency = TransceiverRules.appendFrequency(frequency, number);
+			if(!TransceiverRules.canStoreFrequency(tempFrequency))
 				return;
 			
 			frequency = (int) tempFrequency;
@@ -248,17 +247,17 @@ public class TransceiverEntity extends BlockEntity implements ITransmissionRecei
 	{
 		if(!editingFrequency)
 		{
-			if(idc.length() <= 0)
+			if(!TransceiverRules.canRemoveCode(idc.length()))
 				return;
 			
 			idc = idc.substring(0, idc.length() - 1);
 		}
 		else
 		{
-			if(frequency <= 0)
+			if(!TransceiverRules.canRemoveFrequency(frequency))
 				return;
-			
-			frequency = frequency / 10;
+
+			frequency = TransceiverRules.removeFrequency(frequency);
 		}
 		this.setChanged();
 	}

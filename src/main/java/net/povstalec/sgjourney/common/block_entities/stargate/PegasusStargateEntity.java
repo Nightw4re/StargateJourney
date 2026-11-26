@@ -1,5 +1,6 @@
 package net.povstalec.sgjourney.common.block_entities.stargate;
 
+import net.povstalec.sgjourney.common.sgjourney.GateVariantRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -154,7 +155,7 @@ public class PegasusStargateEntity extends StopMotionStargateEntity<PegasusBlock
 		if(chevron < 0 || chevron > 8)
 			return 0;
 		
-		return 4 * getEngagedChevrons()[chevron - 1];
+		return GateVariantRules.pegasusChevronPosition(getEngagedChevrons()[chevron - 1]);
 	}
 	
 	@Override
@@ -180,7 +181,7 @@ public class PegasusStargateEntity extends StopMotionStargateEntity<PegasusBlock
 			}
 			else if(currentSymbol == getChevronPosition(symbolBuffer + 1))
 			{
-				if(symbolBuffer % 2 != 0 && !passedOver)
+				if(GateVariantRules.pegasusClockwise(symbolBuffer) && !passedOver)
 				{
 					passedOver = true;
 					moveSymbol();
@@ -214,7 +215,7 @@ public class PegasusStargateEntity extends StopMotionStargateEntity<PegasusBlock
 	@Override
 	protected RotationDirection spinDirection()
 	{
-		return symbolBuffer % 2 != 0 ? RotationDirection.CLOCKWISE : RotationDirection.ANTICLOCKWISE;
+		return GateVariantRules.pegasusClockwise(symbolBuffer) ? RotationDirection.CLOCKWISE : RotationDirection.ANTICLOCKWISE;
 	}
 
 	@Override
@@ -240,7 +241,7 @@ public class PegasusStargateEntity extends StopMotionStargateEntity<PegasusBlock
 		if(this.currentSymbol <= this.maxSymbolIndex)
 		{
 			StargateInfo.ChevronLockSpeed chevronLockSpeed = getChevronLockSpeed(doKawoosh);
-			this.currentSymbol = connectionTime / chevronLockSpeed.getMultiplier();
+			this.currentSymbol = GateVariantRules.pegasusBootProgress(connectionTime, chevronLockSpeed.getMultiplier());
 			this.updateClient();
 		}
 	}

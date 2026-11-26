@@ -17,6 +17,7 @@ import net.povstalec.sgjourney.StargateJourney;
 import net.povstalec.sgjourney.client.widgets.GDOButton;
 import net.povstalec.sgjourney.client.widgets.GDOLargeButton;
 import net.povstalec.sgjourney.common.packets.ServerboundGDOUpdatePacket;
+import net.povstalec.sgjourney.common.sgjourney.TransceiverRules;
 
 public class GDOScreen extends Screen
 {
@@ -176,17 +177,16 @@ public class GDOScreen extends Screen
     {
     	if(!toggledFrequency)
     	{
-    		if(idc.length() >= 16)
+			if(!TransceiverRules.canAppendCode(idc.length()))
         		return;
         	
         	idc = idc + number;
     	}
     	else
     	{
-    		long tempFrequency = frequency;
-    		tempFrequency = tempFrequency * 10 + number;
+			long tempFrequency = TransceiverRules.appendFrequency(frequency, number);
     		
-    		if(tempFrequency > Integer.MAX_VALUE)
+			if(!TransceiverRules.canStoreFrequency(tempFrequency))
     			return;
     		
     		frequency = (int) tempFrequency;
@@ -199,17 +199,17 @@ public class GDOScreen extends Screen
     {
     	if(!toggledFrequency)
     	{
-        	if(idc.isEmpty())
+		if(!TransceiverRules.canRemoveCode(idc.length()))
         		return;
         	
         	idc = idc.substring(0, idc.length() - 1);
     	}
     	else
     	{
-    		if(frequency <= 0)
+			if(!TransceiverRules.canRemoveFrequency(frequency))
         		return;
         	
-    		frequency = frequency / 10;
+			frequency = TransceiverRules.removeFrequency(frequency);
     	}
     	
     	updateServer();

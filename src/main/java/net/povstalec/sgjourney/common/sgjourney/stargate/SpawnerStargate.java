@@ -141,7 +141,7 @@ public interface SpawnerStargate extends Stargate
 	@Override
 	default boolean requiresEnergyBypass(int openTime)
 	{
-		return openTime > SGJourneyStargate.MAX_OPEN_TIME;
+		return ConnectionRules.exceedsOpenTime(openTime, SGJourneyStargate.MAX_OPEN_TIME);
 	}
 	
 	@Override

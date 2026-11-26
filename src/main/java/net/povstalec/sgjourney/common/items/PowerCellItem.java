@@ -18,6 +18,7 @@ import net.povstalec.sgjourney.common.init.DataComponentInit;
 import net.povstalec.sgjourney.common.init.FluidInit;
 import net.povstalec.sgjourney.common.init.ItemInit;
 import net.povstalec.sgjourney.common.misc.ComponentHelper;
+import net.povstalec.sgjourney.common.sgjourney.EnergyRules;
 
 import java.util.List;
 
@@ -114,15 +115,13 @@ public class PowerCellItem extends FluidItem.Holder
 		
 		private long convertFluidToEnergy(long maxExtract, long energyFromFluid, boolean simulate)
 		{
-			long drained = maxExtract / energyFromFluid;
-			
-			int toDrain = (int) Math.min(((PowerCellItem) stack.getItem()).getFluidAmount(stack), drained);
+			int toDrain = EnergyRules.powerCellFuelUnits(((PowerCellItem) stack.getItem()).getFluidAmount(stack), maxExtract, energyFromFluid);
 			
 			IFluidHandlerItem fluidHandler = stack.getCapability(Capabilities.FluidHandler.ITEM);
 			if(fluidHandler instanceof FluidItem.Holder.FluidItemHandler fluidItemHandler)
 			{
 				fluidItemHandler.deplete(toDrain, simulate ? IFluidHandler.FluidAction.SIMULATE : IFluidHandler.FluidAction.EXECUTE);
-				return toDrain * energyFromFluid;
+				return EnergyRules.fuelEnergy(toDrain, energyFromFluid);
 			}
 			
 			return 0;
@@ -156,7 +155,7 @@ public class PowerCellItem extends FluidItem.Holder
 		public long depleteEnergy(long maxExtract, boolean simulate)
 		{
 			long currentEnergy = super.getTrueEnergyStored();
-			if(currentEnergy >= maxExtract) // If there is energy stored in the buffer, use that
+			if(!EnergyRules.powerCellNeedsFuel(currentEnergy, maxExtract)) // If there is energy stored in the buffer, use that
 				return super.depleteEnergy(maxExtract, simulate);
 			// Try converting liquid naquadah to energy
 			long convertedEnergy = convertLiquidNaquadahToEnergy(maxExtract, simulate);
@@ -164,11 +163,10 @@ public class PowerCellItem extends FluidItem.Holder
 				return super.depleteEnergy(maxExtract, simulate);
 			currentEnergy += convertedEnergy;
 			
-			long extractedEnergy = Math.min(maxExtract, currentEnergy);
-			long energyLeft = currentEnergy - extractedEnergy;
+			long extractedEnergy = EnergyRules.depletedEnergy(currentEnergy, maxExtract);
 			
 			if(!simulate)
-				this.setEnergy(Math.min(getTrueMaxEnergyStored(), energyLeft));
+				this.setEnergy(EnergyRules.powerCellBufferAfterConversion(currentEnergy, extractedEnergy, getTrueMaxEnergyStored()));
 			
 			return extractedEnergy;
 		}

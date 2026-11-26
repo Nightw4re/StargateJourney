@@ -130,7 +130,7 @@ public class Dialing
 			return resetStargate(action, dialingStargate, StargateInfo.Feedback.SAME_SYSTEM_DIAL);
 		
 		// If the Stargate Network knows of no Stargates in this Address Region, try locating any Structures with them
-		if(!mustBeLoaded && !StargateNetwork.get(server).hasStargatesInRegion(dialedRegion.getResourceKey())) // No point in loading chunks if the connection requires a loaded Stargate
+		if(ConnectionRules.searchesRegionalStructures(mustBeLoaded, StargateNetwork.get(server).hasStargatesInRegion(dialedRegion.getResourceKey()))) // No point in loading chunks if the connection requires a loaded Stargate
 		{
 			// Cycles through the list of Dimensions in the Address Region
 			int dimensions = 0;

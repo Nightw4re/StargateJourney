@@ -27,6 +27,7 @@ import net.povstalec.sgjourney.common.items.crystals.MemoryCrystalItem;
 import net.povstalec.sgjourney.common.misc.ComponentHelper;
 import net.povstalec.sgjourney.common.packets.ClientboundCrystalComputerOpenMainScreenPacket;
 import net.povstalec.sgjourney.common.packets.ClientboundCrystalComputerOpenSaveScreenPacket;
+import net.povstalec.sgjourney.common.sgjourney.MemoryDisplayRules;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -41,7 +42,7 @@ public class CrystalComputerItem extends HolderItem
 	@Override
 	public boolean isBarVisible(@NotNull ItemStack stack)
 	{
-		return MemoryCrystalItem.getMemoryListSize(getHeldItem(stack)) > 0;
+		return MemoryDisplayRules.visible(MemoryCrystalItem.getMemoryListSize(getHeldItem(stack)));
 	}
 	
 	@Override
@@ -49,7 +50,7 @@ public class CrystalComputerItem extends HolderItem
 	{
 		ItemStack heldStack = getHeldItem(stack);
 		if(heldStack.getItem() instanceof MemoryCrystalItem memoryCrystal)
-			return (int) Math.floor(13.0F * (float) MemoryCrystalItem.getMemoryListSize(heldStack) / memoryCrystal.getMemoryCapacity());
+			return MemoryDisplayRules.width(MemoryCrystalItem.getMemoryListSize(heldStack), memoryCrystal.getMemoryCapacity());
 		
 		return 0;
 	}

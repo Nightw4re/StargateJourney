@@ -66,7 +66,7 @@ public class TransporterConnection
 		this.timeOffsetA = transporterA.getTimeUntilTransport();
 		this.timeOffsetB = transporterB.getTimeUntilTransport();
 		
-		this.transportStartTicks = Math.max(timeOffsetA, timeOffsetB);
+		this.transportStartTicks = TransporterRules.transportStart(timeOffsetA, timeOffsetB);
 		
 		this.relayID = relayID; //TODO
 	}
@@ -78,9 +78,7 @@ public class TransporterConnection
 	
 	public static long distanceEnergyCost(double distance, int transferEfficiency)
 	{
-		long energyCost = Math.round(distance * DISTANCE_TRANSPORT_ENERGY_COST / transferEfficiency);
-		
-		return Math.max(energyCost, 1);
+		return TransporterRules.distanceEnergyCost(distance, DISTANCE_TRANSPORT_ENERGY_COST, transferEfficiency);
 	}
 	
 	/**
@@ -90,10 +88,7 @@ public class TransporterConnection
 	 */
 	public static double estimateMaxRange(long energy, int transferEfficiency)
 	{
-		if(DISTANCE_TRANSPORT_ENERGY_COST == 0)
-			return Double.POSITIVE_INFINITY;
-		
-		return Math.max(0, (double) (energy - TRANSPORT_ENERGY_COST) / DISTANCE_TRANSPORT_ENERGY_COST * transferEfficiency);
+		return TransporterRules.estimateMaxRange(energy, TRANSPORT_ENERGY_COST, DISTANCE_TRANSPORT_ENERGY_COST, transferEfficiency);
 	}
 	
 	public enum Type
@@ -152,7 +147,7 @@ public class TransporterConnection
 		
 		public long getTransportEnergyCost(double distance, int transferEfficiency)
 		{
-			return TRANSPORT_ENERGY_COST + distanceEnergyCost(distance, transferEfficiency) + energyCost;
+			return TransporterRules.totalEnergyCost(TRANSPORT_ENERGY_COST, distanceEnergyCost(distance, transferEfficiency), energyCost);
 		}
 		
 		public static TransporterConnection.Type fromString(String name)
@@ -183,23 +178,31 @@ public class TransporterConnection
 		ResourceKey<Level> dimensionB = transporterB.getDimension();
 		
 		if(dimensionA != null && dimensionA.equals(dimensionB))
-			return Type.DIMENSIONAL;
+			return typeFromRule(TransporterRules.connectionType(true, false, false, false));
 		
 		AddressRegion regionA = transporterA.getAddressRegion();
 		AddressRegion regionB = transporterB.getAddressRegion();
 		
-		if(regionA != null && regionB != null)
+		if(regionA == null || regionB == null)
+			return null;
+
+		boolean sameRegion = regionA.equals(regionB);
+		boolean sameGalaxy = !sameRegion && regionA.findCommonGalaxy(server, regionB) != null;
+		boolean relayAvailable = !sameRegion && isRelayed(server, transporterA, transporterB);
+		return typeFromRule(TransporterRules.connectionType(false, sameRegion, sameGalaxy, relayAvailable));
+	}
+
+	@Nullable
+	private static Type typeFromRule(int route)
+	{
+		return switch(route)
 		{
-			if(regionA.equals(regionB))
-				return Type.SYSTEM_WIDE;
-			
-			if(regionA.findCommonGalaxy(server, regionB) != null)
-				return isRelayed(server, transporterA, transporterB) ? Type.RELAYED_INTERSTELLAR : null;
-			
-			return isRelayed(server, transporterA, transporterB) ? Type.RELAYED_INTERGALACTIC : null;
-		}
-		
-		return null;
+			case TransporterRules.DIMENSIONAL -> Type.DIMENSIONAL;
+			case TransporterRules.SYSTEM_WIDE -> Type.SYSTEM_WIDE;
+			case TransporterRules.RELAYED_INTERSTELLAR -> Type.RELAYED_INTERSTELLAR;
+			case TransporterRules.RELAYED_INTERGALACTIC -> Type.RELAYED_INTERGALACTIC;
+			default -> null;
+		};
 	}
 	
 	@Nullable
@@ -228,7 +231,7 @@ public class TransporterConnection
 			return;
 		}
 		
-		if(connectionTime == transportStartTicks)
+		if(TransporterRules.shouldTransport(connectionTime, transportStartTicks))
 			transport();
 		
 		updateTransporterTicks(transporterA, timeOffsetA);
@@ -236,19 +239,14 @@ public class TransporterConnection
 		
 		increaseTicks();
 		
-		if(connectionTime >= 2 * transportStartTicks)
+		if(TransporterRules.shouldFinish(connectionTime, transportStartTicks))
 			terminate(server, TransporterInfo.Feedback.CONNECTION_ENDED_BY_DISCONNECT);
 	}
 	
 	private void updateTransporterTicks(Transporter transporter, int transporterTimeOffset)
 	{
-		if(transporterTimeOffset == transportStartTicks)
-			transporter.updateTicks(transporterTimeOffset, connectionTime);
-		else
-		{
-			int ticks = connectionTime - (transportStartTicks - transporterTimeOffset);
-			transporter.updateTicks(transporterTimeOffset, Math.max(ticks, -1));
-		}
+		transporter.updateTicks(transporterTimeOffset,
+				TransporterRules.endpointTick(connectionTime, transportStartTicks, transporterTimeOffset));
 	}
 	
 	public static boolean canExtract(Transporter transporter, long energyExtracted)

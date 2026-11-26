@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.povstalec.sgjourney.common.blocks.stargate.AbstractStargateBlock;
 import net.povstalec.sgjourney.common.init.BlockInit;
+import net.povstalec.sgjourney.common.sgjourney.CopperWeatheringRules;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
@@ -282,7 +283,7 @@ public interface SGJourneyWeatheringBlock extends ChangeOverTimeBlock<SGJourneyW
 	
 	default boolean passesProbability(RandomSource randomSource)
 	{
-		return randomSource.nextFloat() < PROBABILITY;
+		return CopperWeatheringRules.passes(randomSource.nextFloat(), PROBABILITY);
 	}
 	
 	@Override
@@ -299,10 +300,10 @@ public interface SGJourneyWeatheringBlock extends ChangeOverTimeBlock<SGJourneyW
 				int otherAge = getWeatherAge(otherState, level, otherPos);
 				if(otherAge >= 0)
 				{
-					if(otherAge < age) // If there is a younger block nearby, don't increase age further
+					if(CopperWeatheringRules.younger(otherAge, age)) // If there is a younger block nearby, don't increase age further
 						return Optional.empty();
 					
-					if(otherAge > age)
+					if(CopperWeatheringRules.older(otherAge, age))
 						older++;
 					else
 						sameAge++;
@@ -310,9 +311,8 @@ public interface SGJourneyWeatheringBlock extends ChangeOverTimeBlock<SGJourneyW
 			}
 		}
 		
-		float modifier = (float)(older + 1) / (float)(older + sameAge + 1);
-		float probability = modifier * modifier * this.getChanceModifier();
-		if(randomSource.nextFloat() < probability)
+		float probability = CopperWeatheringRules.chance(older, sameAge, this.getChanceModifier());
+		if(CopperWeatheringRules.passes(randomSource.nextFloat(), probability))
 			return this.getNext(state);
 		
 		return Optional.empty();

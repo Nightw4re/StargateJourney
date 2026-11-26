@@ -1,5 +1,7 @@
 package net.povstalec.sgjourney.common.blocks.tech_interface;
 
+import net.povstalec.sgjourney.common.sgjourney.InterfaceSignalRules;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -205,16 +207,14 @@ public abstract class AbstractInterfaceBlock extends BaseEntityBlock
 	private int getConnectionOutput(EnergyBlockEntity blockEntity)
 	{
 		if(blockEntity instanceof AbstractStargateEntity<?> stargate)
-			return stargate.isConnected()
-					? (stargate.isDialingOut() ? 15 : 7)
-					: 0;
+			return InterfaceSignalRules.connection(stargate.isConnected(), stargate.isDialingOut());
 		return 0;
 	}
 	
 	private int getIrisOutput(EnergyBlockEntity blockEntity)
 	{
 		if(blockEntity instanceof IrisStargateEntity<?> stargate)
-			return Math.round(15 * (float) stargate.irisInfo().getIrisProgress() / ShieldingState.MAX_PROGRESS);
+			return InterfaceSignalRules.iris(stargate.irisInfo().getIrisProgress(), ShieldingState.MAX_PROGRESS);
 		
 		return 0;
 	}

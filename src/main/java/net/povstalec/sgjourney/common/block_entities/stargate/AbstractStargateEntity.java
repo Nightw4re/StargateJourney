@@ -58,6 +58,7 @@ import net.povstalec.sgjourney.common.misc.*;
 import net.povstalec.sgjourney.common.packets.ClientBoundSoundPackets;
 import net.povstalec.sgjourney.common.packets.ClientboundStargateParticleSpawnPacket;
 import net.povstalec.sgjourney.common.sgjourney.*;
+import net.povstalec.sgjourney.common.sgjourney.dhd.DhdRules;
 import net.povstalec.sgjourney.common.sgjourney.info.AddressFilterInfo;
 import net.povstalec.sgjourney.common.sgjourney.info.SymbolInfo;
 import net.povstalec.sgjourney.common.sgjourney.stargate.SGJourneyBlockEntityStargate;
@@ -665,7 +666,7 @@ public abstract class AbstractStargateEntity<SG extends SGJourneyBlockEntityStar
 	{
 		if(isConnected())
 		{
-			if(symbol == 0)
+			if(DhdRules.disconnectsOnSymbol(symbol, Address.POINT_OF_ORIGIN))
 				return disconnectStargate(StargateInfo.Feedback.CONNECTION_ENDED_BY_DISCONNECT.withInfo());
 			else
 				return setRecentFeedback(StargateInfo.Feedback.ENCODE_WHEN_CONNECTED.withInfo());
@@ -823,7 +824,7 @@ public abstract class AbstractStargateEntity<SG extends SGJourneyBlockEntityStar
 	{
 		this.connectionID = connectionID;
 		this.setConnected(connectionState);
-		this.timesOpened++;
+		this.timesOpened = ConnectionRules.countGateOpening(this.timesOpened);
 		this.setChanged();
 		
 		this.updateStargate();
@@ -1796,9 +1797,10 @@ public abstract class AbstractStargateEntity<SG extends SGJourneyBlockEntityStar
 	{
 		List<Entity> wormholeCandidates;
 		Vec3 centerPos = getCenter();
+		double candidateRadius = WormholeRules.CANDIDATE_RADIUS;
 		AABB localBox = new AABB(
-				centerPos.x - 2.5, centerPos.y - 2.5, centerPos.z - 2.5,
-				centerPos.x + 2.5, centerPos.y + 2.5, centerPos.z + 2.5);
+				centerPos.x - candidateRadius, centerPos.y - candidateRadius, centerPos.z - candidateRadius,
+				centerPos.x + candidateRadius, centerPos.y + candidateRadius, centerPos.z + candidateRadius);
 		
 		wormholeCandidates = getLevel().getEntitiesOfClass(Entity.class, localBox, entity -> entity.isAlive() && !entity.getType().is(TagInit.Entities.WORMHOLE_IGNORES));
 		

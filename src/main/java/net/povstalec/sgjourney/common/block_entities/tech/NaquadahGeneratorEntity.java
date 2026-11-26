@@ -19,6 +19,7 @@ import net.povstalec.sgjourney.common.config.SyncedConfig;
 import net.povstalec.sgjourney.common.init.BlockEntityInit;
 import net.povstalec.sgjourney.common.init.ItemInit;
 import net.povstalec.sgjourney.common.items.NaquadahFuelRodItem;
+import net.povstalec.sgjourney.common.sgjourney.MachineProgressRules;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nonnull;
@@ -217,23 +218,14 @@ public abstract class NaquadahGeneratorEntity extends EnergyBlockEntity
 	
 	private void doReaction()
 	{
-		if(!isActive())
-			return;
-		
-		if(this.hasNaquadah() && reactionProgress == 0)
-		{
-			if(NaquadahFuelRodItem.depleteFuel(this.itemStackHandler.getStackInSlot(0)))
-				this.progressReaction();
-			//else
-			//	this.itemHandler.extractItem(0, 1, false);
-			//TODO Naquadah Reactor should use Refined Naquadah instead of Naquadah Fuel Rods
-			//TODO Add Enriched Naquadah
-		}
-		
-		else if(reactionProgress > 0 && reactionProgress < getReactionTime() && energyStorage.getTrueEnergyStored() < getEnergyCapacity() && energyStorage.canReceive(getEnergyPerTick()))
-			this.progressReaction();
-		
-		else if(reactionProgress >= getReactionTime())
+		int action = MachineProgressRules.generatorAction(isActive(), hasNaquadah(), reactionProgress, getReactionTime(),
+				MachineProgressRules.generatorCanStore(energyStorage.getTrueEnergyStored(), getEnergyCapacity(),
+						energyStorage.canReceive(getEnergyPerTick())));
+		if(action == 1 && NaquadahFuelRodItem.depleteFuel(this.itemStackHandler.getStackInSlot(0)))
+			progressReaction();
+		else if(action == 2)
+			progressReaction();
+		else if(action == 3)
 			reactionProgress = 0;
 	}
 	

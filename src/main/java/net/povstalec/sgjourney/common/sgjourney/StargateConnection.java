@@ -269,22 +269,25 @@ public class StargateConnection
 		ResourceKey<Level> dialingDimension = dialingStargate.getDimension();
 		ResourceKey<Level> dialedDimension = dialedStargate.getDimension();
 		
-		if(dialingDimension != null && dialingDimension.equals(dialedDimension))
-			return StargateConnection.Type.SYSTEM_WIDE;
-		
-		AddressRegion dialingRegion = dialingStargate.getAddressRegion();
-		AddressRegion dialedRegion = dialedStargate.getAddressRegion();
-		
-		if(dialingRegion != null && dialedRegion != null)
+		boolean sameDimension = dialingDimension != null && dialingDimension.equals(dialedDimension);
+		boolean sameRegion = false;
+		boolean commonGalaxy = false;
+		if(!sameDimension)
 		{
-			if(dialingRegion.equals(dialedRegion))
-				return StargateConnection.Type.SYSTEM_WIDE;
-			
-			if(dialingRegion.findCommonGalaxy(server, dialedRegion) != null)
-				return Type.INTERSTELLAR;
+			AddressRegion dialingRegion = dialingStargate.getAddressRegion();
+			AddressRegion dialedRegion = dialedStargate.getAddressRegion();
+			if(dialingRegion != null && dialedRegion != null)
+			{
+				sameRegion = dialingRegion.equals(dialedRegion);
+				commonGalaxy = !sameRegion && dialingRegion.findCommonGalaxy(server, dialedRegion) != null;
+			}
 		}
-		
-		return StargateConnection.Type.INTERGALACTIC;
+		return switch(ConnectionRules.connectionType(sameDimension, sameRegion, commonGalaxy))
+		{
+			case ConnectionRules.SYSTEM_WIDE -> Type.SYSTEM_WIDE;
+			case ConnectionRules.INTERSTELLAR -> Type.INTERSTELLAR;
+			default -> Type.INTERGALACTIC;
+		};
 	}
 	
 	private StargateConnection(UUID uuid, StargateConnection.Type connectionType, Stargate dialingStargate, List<Stargate> dialedStargates, boolean doKawoosh)
@@ -536,11 +539,12 @@ public class StargateConnection
 		}
 		
 		// Dialing Stargate waits here while dialed Stargate is locking Chevrons, then both Stargates do kawoosh
-		if(this.connectionTime < maxKawooshTicks)
+		boolean established = ConnectionRules.isEstablished(this.connectionTime, maxKawooshTicks);
+		if(!established)
 			tickEstablishConnection(kawooshStartTicks);
 		
 		// Prevents anything after this point from happening while the kawoosh has not yet finished
-		if(doKawoosh() && this.connectionTime < maxKawooshTicks)
+		if(doKawoosh() && !established)
 			return;
 
 		this.dialingStargate.doWhileConnected(this, false);

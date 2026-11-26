@@ -1,5 +1,7 @@
 package net.povstalec.sgjourney.common.misc;
 
+import net.povstalec.sgjourney.common.sgjourney.TimeDisplayRules;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
@@ -198,7 +200,7 @@ public class Conversion
 	
 	public static int ticksToSeconds(int ticks)
 	{
-		return ticks / 20;
+		return TimeDisplayRules.ticksToSeconds(ticks);
 	}
 	
 	public static int secondsToTicks(int seconds)
@@ -208,23 +210,12 @@ public class Conversion
 	
 	public static String secondsToString(int seconds)
 	{
-		int s = seconds % 60;
-		int m = seconds / 60;
-		int h = m / 60;
-		m %= 60;
-		
-		String result = s + "s";
-		if(m > 0)
-			result = m + "m " + result;
-		if(h > 0)
-			result = h + "h " + result;
-		
-		return result;
+		return TimeDisplayRules.secondsToString(seconds);
 	}
 	
 	public static String ticksToString(int ticks)
 	{
-		return secondsToString(ticksToSeconds(ticks));
+		return TimeDisplayRules.ticksToString(ticks);
 	}
 	
 	public static Vec3i vec3ToVec3i(Vec3 vec3)

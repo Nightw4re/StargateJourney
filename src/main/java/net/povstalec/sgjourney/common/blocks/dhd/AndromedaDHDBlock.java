@@ -2,7 +2,6 @@ package net.povstalec.sgjourney.common.blocks.dhd;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -113,7 +112,7 @@ public class AndromedaDHDBlock extends CrystalDHDBlock implements SimpleWaterlog
 			
         	if(blockEntity instanceof AndromedaDHDEntity dhd)
         	{
-				if((hitResult.getDirection() != Direction.UP || player.isShiftKeyDown()) && dhd.hasPermissions(player, true))
+				if(requestsCrystalMenu(player, hitResult) && dhd.hasPermissions(player, true))
 				{
 					MenuProvider containerProvider = new MenuProvider()
 					{

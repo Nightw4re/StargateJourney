@@ -12,6 +12,7 @@ import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.povstalec.sgjourney.api.transporter.Transporter;
 import net.povstalec.sgjourney.common.block_entities.stargate.AbstractStargateEntity;
 import net.povstalec.sgjourney.common.block_entities.transporter.AbstractTransporterEntity;
+import net.povstalec.sgjourney.common.sgjourney.TransporterRules;
 import net.povstalec.sgjourney.common.data.TransporterNetwork;
 import net.povstalec.sgjourney.common.data.Universe;
 import org.jetbrains.annotations.Nullable;
@@ -326,7 +327,7 @@ public class LocatorHelper
 		return TransporterNetwork.get(level).getTransportersInDimension(level.dimension()).stream()
 				.filter(transporter -> transporter.getPosition() != null &&
 						transporter.getDimension() != null &&
-						transporter.distanceFromSqr(level.dimensionType(), centerPos) <= maxDistSqr)
+						TransporterRules.withinDiscoveryRange(transporter.distanceFromSqr(level.dimensionType(), centerPos), maxDistSqr))
 				.sorted(Comparator.comparing(transporter -> transporter.distanceFromSqr(level.dimensionType(), centerPos))).filter(filter).toList();
 	}
 	
@@ -342,7 +343,7 @@ public class LocatorHelper
 		return TransporterNetwork.get(level).getTransportersInRegion(Universe.get(level).getAddressRegionKeyFromDimension(level.dimension())).stream()
 				.filter(transporter -> transporter.getPosition() != null &&
 						transporter.getDimension() != null &&
-						transporter.distanceFromSqr(level.dimensionType(), centerPos) <= maxDistSqr)
+						TransporterRules.withinDiscoveryRange(transporter.distanceFromSqr(level.dimensionType(), centerPos), maxDistSqr))
 				.sorted(Comparator.comparing(transporter -> transporter.distanceFromSqr(level.dimensionType(), centerPos))).filter(filter).toList();
 	}
 	

@@ -35,6 +35,7 @@ import net.povstalec.sgjourney.common.misc.InventoryUtil;
 import net.povstalec.sgjourney.common.sgjourney.Address;
 import net.povstalec.sgjourney.common.sgjourney.PointOfOrigin;
 import net.povstalec.sgjourney.common.sgjourney.Symbols;
+import net.povstalec.sgjourney.common.sgjourney.dhd.DhdRules;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -90,6 +91,11 @@ public abstract class AbstractDHDBlock extends HorizontalDirectionalBlock implem
 	}
 
 	protected abstract boolean use(Level level, BlockPos pos, Player player, BlockHitResult hitResult);
+
+	protected static boolean requestsCrystalMenu(Player player, BlockHitResult hitResult)
+	{
+		return DhdRules.requestsCrystalMenu(hitResult.getDirection() == Direction.UP, player.isShiftKeyDown());
+	}
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult)

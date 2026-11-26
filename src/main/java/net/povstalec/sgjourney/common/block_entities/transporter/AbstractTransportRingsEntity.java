@@ -36,6 +36,7 @@ import net.povstalec.sgjourney.common.packets.ClientBoundSoundPackets;
 import net.povstalec.sgjourney.common.sgjourney.TransporterConnection;
 import net.povstalec.sgjourney.common.sgjourney.TransporterID;
 import net.povstalec.sgjourney.common.sgjourney.TransporterInfo;
+import net.povstalec.sgjourney.common.sgjourney.TransporterRules;
 import net.povstalec.sgjourney.common.sgjourney.memory_entry.MemoryEntry;
 import net.povstalec.sgjourney.common.sgjourney.memory_entry.TransporterConnectionEntry;
 import net.povstalec.sgjourney.common.sgjourney.transporter.TransporterType;
@@ -552,56 +553,31 @@ public abstract class AbstractTransportRingsEntity<TR extends BlockEntityTranspo
 	
 	public static int getRingHoverHeight(int transportHeight, int ringNumber)
 	{
-		return transportHeight - 2 * ringNumber;
+		return TransporterRules.ringHoverHeight(transportHeight, ringNumber);
 	}
 	
 	public static int getRingHoverStartTicks(int transportHeight, int ringNumber)
 	{
-		return 6 * ringNumber + getRingHoverHeight(transportHeight, ringNumber);
+		return TransporterRules.ringHoverStartTicks(transportHeight, ringNumber);
 	}
 	
 	// Ring height ignoring direction
 	public static float getAbsoluteRingHeight(int hoverDuration, int transportHeight, float progress, int ringNumber)
 	{
-		if(progress < 6 * ringNumber) // Idle height
-			return 0;
-		
-		// While hovering, each ring's center should be located half a meter above the previous one
-		int hoverHeight = getRingHoverHeight(transportHeight, ringNumber);
-		int hoverStartTicks = getRingHoverStartTicks(transportHeight, ringNumber); // Progress at which the ring will start hovering
-		
-		if(progress < hoverStartTicks) // Height while Rings are rising into position
-			return progress - 6 * ringNumber;
-		
-		int hoverEndTicks = hoverStartTicks + hoverDuration + 6 * (4 - ringNumber);
-		
-		if(progress < hoverEndTicks) // Height while Rings are hovering in place
-			return hoverHeight;
-		
-		int totalTicks = hoverEndTicks + hoverHeight;
-		
-		if(progress < totalTicks) // Height while Rings are descending back to idle position
-			return totalTicks - progress;
-		
-		return 0;
+		return TransporterRules.absoluteRingHeight(hoverDuration, transportHeight, progress, ringNumber);
 	}
 	
 	public float getRingHeight(float partialTick, int ringNumber)
 	{
 		float progress = getProgress(partialTick);
 		int transportHeight = getTransportHeight();
-		int hoverDuration = AbstractTransportRingsEntity.HOVER_TICKS;
-		
-		if(emptySpace >= 0)
-			return 4 * getAbsoluteRingHeight(hoverDuration, transportHeight, progress, ringNumber);
-		else
-			return -4 * getAbsoluteRingHeight(hoverDuration, transportHeight, progress, ringNumber);
+		return TransporterRules.ringHeight(emptySpace, HOVER_TICKS, transportHeight, progress, ringNumber);
 	}
 	
 	@Override
 	public int getTimeUntilTransport()
 	{
-		return getRingHoverStartTicks(getTransportHeight(), 4) + TRANSPORT_TICKS;
+		return TransporterRules.timeUntilRingTransport(getTransportHeight(), TRANSPORT_TICKS);
 	}
 	
 	public int getTransportHeight()
@@ -610,10 +586,7 @@ public abstract class AbstractTransportRingsEntity<TR extends BlockEntityTranspo
 		{
 			int emptySpace = getEmptySpace();
 			
-			if(emptySpace > 0)
-				transportHeight = Math.abs(emptySpace * 4) + 8;
-			else
-				transportHeight = Math.abs(emptySpace * 4);
+			transportHeight = TransporterRules.ringTransportHeight(emptySpace);
 		}
 		
 		return transportHeight;

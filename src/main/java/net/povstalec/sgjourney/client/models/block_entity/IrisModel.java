@@ -1,5 +1,7 @@
 package net.povstalec.sgjourney.client.models.block_entity;
 
+import net.povstalec.sgjourney.common.sgjourney.IrisRules;
+
 import java.util.Optional;
 
 import net.povstalec.sgjourney.common.sgjourney.info.IrisInfo;
@@ -53,11 +55,11 @@ public class IrisModel
 	
 	public void renderIris(IrisInfo.Interface irisStargate, PoseStack stack, MultiBufferSource source, int combinedLight, int combinedOverlay, float progress)
 	{
-		float closingProgress = (float) (ShieldingState.MAX_PROGRESS - progress) / ShieldingState.MAX_PROGRESS;
+		float closingProgress = IrisRules.closingFraction(progress, ShieldingState.MAX_PROGRESS);
 		
 		Optional<ResourceLocation> irisTexture = irisStargate.irisInfo().getIrisTexture();
 		
-		if(!this.renderWhenOpen && progress == 0 || irisTexture.isEmpty())
+		if(!IrisRules.visible(this.renderWhenOpen, progress, irisTexture.isPresent()))
 			return;
 		
 		VertexConsumer consumer = source.getBuffer(SGJourneyRenderTypes.iris(irisTexture.get()));

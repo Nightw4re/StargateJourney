@@ -10,12 +10,11 @@ import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.structure.placement.*;
 import net.povstalec.sgjourney.common.config.CommonGenerationConfig;
 import net.povstalec.sgjourney.common.init.StructurePlacementInit;
+import net.povstalec.sgjourney.common.sgjourney.UniqueStructurePlacementRules;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Objects;
 import java.util.Optional;
-import java.util.Random;
 
 public class UniqueStructurePlacement extends RandomSpreadStructurePlacement
 {
@@ -116,11 +115,7 @@ public class UniqueStructurePlacement extends RandomSpreadStructurePlacement
 			if(xBoundMax == 0)
 				return xOffset;
 			
-			Random random = new Random(Objects.hash(levelSeed, 2, salt()));
-			int xBoundMin = getChunkBoundMinX();
-			int xBound = random.nextBoolean() ? random.nextInt(-xBoundMax, -xBoundMin + 1) : random.nextInt(xBoundMin, xBoundMax + 1);
-			
-			this.chunkX = xBoundMax <= 0 ? xOffset : xOffset + xBound;
+			this.chunkX = UniqueStructurePlacementRules.axisChunk(levelSeed, 2, salt(), xOffset, getChunkBoundMinX(), xBoundMax);
 		}
 		
 		return this.chunkX;
@@ -136,11 +131,7 @@ public class UniqueStructurePlacement extends RandomSpreadStructurePlacement
 			if(zBoundMax == 0)
 				return zOffset;
 			
-			Random random = new Random(Objects.hash(levelSeed, 3, salt()));
-			int zBoundMin = getChunkBoundMinZ();
-			int zBound = random.nextBoolean() ? random.nextInt(-zBoundMax, -zBoundMin + 1) : random.nextInt(zBoundMin, zBoundMax + 1);
-			
-			this.chunkZ = zBoundMax <= 0 ? zOffset : zOffset + zBound;
+			this.chunkZ = UniqueStructurePlacementRules.axisChunk(levelSeed, 3, salt(), zOffset, getChunkBoundMinZ(), zBoundMax);
 		}
 		
 		return this.chunkZ;

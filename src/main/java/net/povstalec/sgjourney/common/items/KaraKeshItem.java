@@ -24,6 +24,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.povstalec.sgjourney.common.tech.GoauldTech;
+import net.povstalec.sgjourney.common.sgjourney.KaraKeshRules;
 
 public class KaraKeshItem extends Item implements GoauldTech
 {
@@ -74,7 +75,7 @@ public class KaraKeshItem extends Item implements GoauldTech
 		if(level.isClientSide())
 			return super.use(level, player, usedHand);
 		
-		if(canUse(player) && player.isShiftKeyDown())
+		if(KaraKeshRules.canSwitchMode(canUse(player), player.isShiftKeyDown()))
 		{
 			ItemStack stack = player.getItemInHand(usedHand);
 			
@@ -94,7 +95,7 @@ public class KaraKeshItem extends Item implements GoauldTech
 	
 	public @NotNull InteractionResult interactLivingEntity(@NotNull ItemStack stack, Player player, @NotNull LivingEntity target, @NotNull InteractionHand hand)
 	{
-		if(canUse(player) && !player.getCooldowns().isOnCooldown(this) && !player.isShiftKeyDown())
+		if(KaraKeshRules.canAffectTarget(canUse(player), player.getCooldowns().isOnCooldown(this), player.isShiftKeyDown()))
 		{
 			if(getMode(stack) == Mode.KNOCKBACK)
 			{
@@ -117,7 +118,7 @@ public class KaraKeshItem extends Item implements GoauldTech
 	@Override
 	public boolean canAttackBlock(@NotNull BlockState state, @NotNull Level world, @NotNull BlockPos position, Player player)
 	{
-		return !player.isCreative();
+		return KaraKeshRules.canAttackBlock(player.isCreative());
 	}
 
     @Override

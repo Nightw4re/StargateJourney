@@ -588,18 +588,18 @@ public final class StargateNetwork extends SavedData
 		if(!dialedStargate.checkValidity())
 			return StargateInfo.Feedback.COULD_NOT_REACH_TARGET_STARGATE.withInfo();
 		
-		if(!CommonStargateConfig.allow_interstellar_8_chevron_addresses.get() &&
-				addressType == Address.Type.ADDRESS_8_CHEVRON &&
-				connectionType == StargateConnection.Type.INTERSTELLAR)
+		if(!ConnectionRules.allowsEightChevronDial(CommonStargateConfig.allow_interstellar_8_chevron_addresses.get(),
+				addressType == Address.Type.ADDRESS_8_CHEVRON, connectionType == StargateConnection.Type.INTERSTELLAR))
 			return StargateInfo.Feedback.INVALID_8_CHEVRON_ADDRESS.withInfo();
 		
-		if(!CommonStargateConfig.allow_system_wide_connections.get() && connectionType == StargateConnection.Type.SYSTEM_WIDE)
+		if(ConnectionRules.rejectsSystemWideDial(CommonStargateConfig.allow_system_wide_connections.get(), connectionType == StargateConnection.Type.SYSTEM_WIDE))
 			return StargateInfo.Feedback.INVALID_SYSTEM_WIDE_CONNECTION.withInfo();
 		
-		if(dialingStargate.equals(dialedStargate))
+		int gatePairStatus = ConnectionRules.gatePairStatus(dialingStargate.equals(dialedStargate), dialedStargate.isConnected());
+		if(gatePairStatus == ConnectionRules.SELF_DIAL)
 			return StargateInfo.Feedback.SELF_DIAL.withInfo();
 		
-		if(dialedStargate.isConnected())
+		if(gatePairStatus == ConnectionRules.TARGET_BUSY)
 			return StargateInfo.Feedback.ALREADY_CONNECTED.withInfo();
 		
 		if(dialedStargate.isObstructed())

@@ -125,15 +125,9 @@ public class MilkyWayStargateEntity extends RotatingStargateEntity<MilkyWayBlock
 	
 	private short getCurrentChevron()
 	{
-		if(getCurrentSymbol() == 0)
-			return 0;
-		
-		// If the current symbol under the primary chevron is the same one as the last encoded in the address, we want the current chevron
-		if(getAddress().getLength() > 0 && getCurrentSymbol() == getAddress().symbolAt(getAddress().getLength() - 1))
-			return (short) getAddress().getLength();
-		
-		// Otherwise we want the next chevron
-		return (short) (getAddress().getLength() + 1);
+        int length = getAddress().getLength();
+        int previous = length > 0 ? getAddress().symbolAt(length - 1) : -1;
+        return (short) GateVariantRules.currentChevron(getCurrentSymbol(), length, previous);
 	}
 	
 	public boolean isChevronOpen()

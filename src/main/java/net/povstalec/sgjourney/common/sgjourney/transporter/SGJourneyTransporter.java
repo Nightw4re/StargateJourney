@@ -82,10 +82,7 @@ public abstract class SGJourneyTransporter implements Transporter
 	public boolean isNetworkRestricted(Collection<Integer> testedNetworks)
 	{
 		// If Transporter has network restrictions turned on, check if the tested network matches any of the networks Transporter is in
-		if(hasNetworkRestrictions)
-			return Collections.disjoint(getNetworks(), testedNetworks);
-		
-		return false;
+		return TransporterRules.networkRestricted(hasNetworkRestrictions, Collections.disjoint(getNetworks(), testedNetworks));
 	}
 	
 	@Override

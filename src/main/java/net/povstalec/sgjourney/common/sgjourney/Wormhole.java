@@ -46,8 +46,8 @@ public class Wormhole
 	public static final String EVENT_RECONSTRUCTING_ENTITY = "stargate_reconstructing_entity";
 	public static final String EVENT_IRIS_THUD = "iris_thud";
 	
-	public static final double INNER_RADIUS = 2.5;
-	public static final double INNER_RADIUS_SQR = INNER_RADIUS * INNER_RADIUS;
+	public static final double INNER_RADIUS = WormholeRules.INNER_RADIUS;
+	public static final double INNER_RADIUS_SQR = WormholeRules.INNER_RADIUS_SQR;
 	
 	protected Map<Integer, Vec3> entityLocations = new HashMap<>();
 	
@@ -61,10 +61,7 @@ public class Wormhole
 			return false;
 		
 		Vec3 travelerPos = traveler.getBoundingBox().getCenter();
-		if(center.distanceToSqr(travelerPos) > INNER_RADIUS_SQR)
-			return false;
-		
-		return oldTravelerX > 0 && travelerX < 0 && momentumX < 0;
+		return WormholeRules.canEnterOpening(center.distanceToSqr(travelerPos), oldTravelerX, travelerX, momentumX);
 	}
 	
 	public boolean wormholeEntity(MinecraftServer server, StargateConnection connection, Stargate initialStargate, Stargate destinationStargate, StargateInfo.WormholeTravel twoWayWormhole, Map<Integer, Vec3> entityLocations, Entity traveler)
@@ -80,7 +77,9 @@ public class Wormhole
 			{
 				playWormholeSound(traveler.level(), traveler);
 				
-				if(twoWayWormhole == WormholeTravel.ENABLED || (twoWayWormhole == WormholeTravel.CREATIVE_ONLY && traveler instanceof Player player && (player.isCreative() || player.isSpectator())))
+				if(WormholeRules.allowsTravel(twoWayWormhole == WormholeTravel.ENABLED,
+						twoWayWormhole == WormholeTravel.CREATIVE_ONLY,
+						traveler instanceof Player player && (player.isCreative() || player.isSpectator())))
 				{
 					Vec3 relativeLookAngle = initialStargate.toStargateCoords(traveler.getLookAngle(), false);
 					

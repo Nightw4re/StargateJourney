@@ -14,6 +14,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.util.Lazy;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.povstalec.sgjourney.common.capabilities.SGJourneyEnergy;
+import net.povstalec.sgjourney.common.sgjourney.EnergyRules;
 import net.povstalec.sgjourney.common.config.CommonZPMConfig;
 import org.jetbrains.annotations.NotNull;
 
@@ -161,9 +162,9 @@ public abstract class EnergyBlockEntity extends BlockEntity
 	
 	public void generateEnergy(long energyGenerated)
 	{
-		long moreEnergy = energyStorage.getTrueEnergyStored() + energyGenerated;
+		long moreEnergy = EnergyRules.generationTotal(energyStorage.getTrueEnergyStored(), energyGenerated);
 		
-		if(this.getEnergyCapacity() >= moreEnergy)
+		if(EnergyRules.generationFits(moreEnergy, this.getEnergyCapacity()))
 			this.energyStorage.setEnergy(moreEnergy);
 	}
 	

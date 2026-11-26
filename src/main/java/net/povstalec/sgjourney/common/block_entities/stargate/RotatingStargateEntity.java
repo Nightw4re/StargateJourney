@@ -1,5 +1,7 @@
 package net.povstalec.sgjourney.common.block_entities.stargate;
 
+import net.povstalec.sgjourney.common.sgjourney.InterfaceSignalRules;
+
 import com.google.common.collect.Maps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -453,13 +455,13 @@ public abstract class RotatingStargateEntity<SG extends SGJourneyBlockEntityStar
 	@Override
 	public int getRedstoneSymbolOutput()
 	{
-		return (getCurrentSymbol() % (totalSymbols / SEGMENTS)) + 1;
+		return InterfaceSignalRules.rotatingSymbol(getCurrentSymbol(), totalSymbols, SEGMENTS);
 	}
 	
 	@Override
 	public int getRedstoneSegmentOutput()
 	{
-		return (getCurrentSymbol() / (totalSymbols / SEGMENTS) + 1) * 5;
+		return InterfaceSignalRules.rotatingSegment(getCurrentSymbol(), totalSymbols, SEGMENTS);
 	}
 	
 	public static void tick(Level level, BlockPos pos, BlockState state, RotatingStargateEntity<?> stargate)

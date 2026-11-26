@@ -1,5 +1,6 @@
 package net.povstalec.sgjourney.client.models.block_entity;
 
+import net.povstalec.sgjourney.common.sgjourney.GateVariantRules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -144,7 +145,7 @@ public class PegasusStargateModel extends GenericStargateModel<PegasusStargateEn
 		// Encoded Symbols
 		if(encodedColor.alpha() > 0)
 		{
-			for(int symbol = 1; symbol < numberOfSymbols && symbol < this.numberOfSymbols; symbol++)
+			for(int symbol = 1; GateVariantRules.pegasusBootEncoded(symbol, numberOfSymbols) && symbol < this.numberOfSymbols; symbol++)
 			{
 				renderSymbol(stargate, stargateVariant, stack, consumer, source, MAX_LIGHT, symbol,
 					ClientSymbols.getSprite(symbols, symbol), rotation, encodedColor);

@@ -57,27 +57,18 @@ public abstract class AbstractStargateModel<StargateEntity extends AbstractStarg
 	
 	public StargateInfo.SymbolState symbolState(StargateEntity stargate, Variant stargateVariant, int symbol)
 	{
-		if(stargate.isConnected())
-		{
-			if(stargate.isDialingOut())
-			{
-				if(stargate.getEncodedSymbols().containsSymbol(symbol))
-					return StargateInfo.SymbolState.ENGAGED;
-				else
-					return StargateInfo.SymbolState.UNENGAGED;
-			}
-			else
-				return stargate.isWormholeEstablished() ? StargateInfo.SymbolState.ENGAGED_INCOMING : StargateInfo.SymbolState.ENCODED_INCOMING;
-		}
-		else if(stargate.isDialing())
-		{
-			if(stargate.getEncodedSymbols().containsSymbol(symbol))
-				return StargateInfo.SymbolState.ENCODED;
-			else
-				return StargateInfo.SymbolState.UNENCODED;
-		}
-		
-		return StargateInfo.SymbolState.IDLE;
+		return switch (net.povstalec.sgjourney.common.sgjourney.GateVariantRules.glyphStyle(
+                stargate.isConnected(), stargate.isDialingOut(), stargate.isWormholeEstablished(),
+                stargate.isDialing(), stargate.getEncodedSymbols().containsSymbol(symbol)))
+        {
+            case 1 -> StargateInfo.SymbolState.ENCODED;
+            case 2 -> StargateInfo.SymbolState.UNENCODED;
+            case 3 -> StargateInfo.SymbolState.ENGAGED;
+            case 4 -> StargateInfo.SymbolState.UNENGAGED;
+            case 5 -> StargateInfo.SymbolState.ENCODED_INCOMING;
+            case 6 -> StargateInfo.SymbolState.ENGAGED_INCOMING;
+            default -> StargateInfo.SymbolState.IDLE;
+        };
 	}
 	
 	/**

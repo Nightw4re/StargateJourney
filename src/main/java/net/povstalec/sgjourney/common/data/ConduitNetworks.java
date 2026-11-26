@@ -14,6 +14,7 @@ import net.neoforged.neoforge.common.util.INBTSerializable;
 import net.povstalec.sgjourney.StargateJourney;
 import net.povstalec.sgjourney.common.block_entities.tech.CableBlockEntity;
 import net.povstalec.sgjourney.common.config.CommonCableConfig;
+import net.povstalec.sgjourney.common.sgjourney.EnergyRules;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nonnull;
@@ -258,7 +259,7 @@ public class ConduitNetworks extends SavedData
 				return 0;
 			
 			long transferred = 0;
-			long amount = toTransfer / totalOutputs;
+			long amount = EnergyRules.conduitShare(toTransfer, totalOutputs);
 			
 			for(BlockPos pos : outputs)
 			{
