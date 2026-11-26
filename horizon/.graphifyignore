@@ -1,0 +1,21 @@
+# Generated outputs, SDK copies and local runtime data.
+.local-artifacts/
+.horizon/
+.gradle/
+.aws/
+target/
+build/
+out/
+bin/
+graphify-out/
+__pycache__/
+run/
+runs/
+run-data/
+logs/
+saves/
+world/
+worlds/
+repo/
+.env*
+*.log

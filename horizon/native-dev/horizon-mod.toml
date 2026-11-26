@@ -1,0 +1,14 @@
+id = "stargatejourney_dev"
+name = "StargateJourney Dev"
+version = "0.6.55-horizon.28"
+description = "Stargate Journey address validation and converted development content for Horizon."
+authors = ["Stargate Journey contributors"]
+api = "0.2"
+side = "both"
+capabilities = ["registries"]
+namespaces = ["sgjourney"]
+
+[native]
+game = "26.3"
+horizon = "2b77287de099c9316278ba7ac4d83590fdb7ef30"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"

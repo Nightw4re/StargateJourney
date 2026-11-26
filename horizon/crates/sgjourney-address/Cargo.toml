@@ -1,0 +1,12 @@
+[package]
+name = "sgjourney-address"
+version = "0.1.0"
+edition = "2024"
+license = "CC-BY-NC-SA-4.0"
+description = "Pure Rust Stargate Journey address primitives for a future Horizon port"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]

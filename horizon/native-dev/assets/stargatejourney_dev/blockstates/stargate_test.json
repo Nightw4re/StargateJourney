@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "stargatejourney_dev:block/stargate_test" }
+  }
+}

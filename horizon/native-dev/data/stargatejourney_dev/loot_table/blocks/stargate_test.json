@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [{ "type": "minecraft:item", "name": "stargatejourney_dev:stargate_test" }],
+      "condition": { "type": "minecraft:survives_explosion" }
+    }
+  ]
+}

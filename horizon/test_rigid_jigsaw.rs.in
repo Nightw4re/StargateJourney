@@ -1,0 +1,70 @@
+// Standalone behavior fixture. Python inserts the staged upstream pool graph.
+type Pos = [i32;3];
+const GROUND_DELTA:i32 = 1;
+struct Pedestal { id: &'static str, size: Pos, terrain_matching:bool }
+#[derive(Clone, Copy, Debug)]
+struct BoundingBox {min: Pos,max: Pos}
+impl BoundingBox {
+    fn new(min:Pos,max:Pos)->Self {Self{min,max}}
+    fn is_inside(&self,p:Pos)->bool {(0..3).all(|i|(self.min[i]..=self.max[i]).contains(&p[i]))}
+    fn intersects(&self,other:&Self)->bool {(0..3).all(|i|self.min[i]<=other.max[i] && self.max[i]>=other.min[i])}
+}
+
+struct Seed(u64);
+impl layout::LayoutContext for Seed {
+    fn surface(&mut self, x:i32, z:i32)->i32 {64 + x.div_euclid(30) + z.div_euclid(15)}
+    fn next_int_bound(&mut self,b:i32)->i32 {
+        self.0=self.0.wrapping_mul(0x5DEECE66D).wrapping_add(11)&((1<<48)-1);
+        ((self.0>>17) % b as u64) as i32
+    }
+}
+include!(GEOMETRY);
+mod layout {
+    use super::*;
+    include!(LAYOUT);
+    static GRAPHS: &[Temple] = &[ORIGINAL_GRAPHS];
+    #[test]
+    fn places_full_connected_structures_and_both_original_challenge_rooms() {
+
+        let mut rooms=std::collections::BTreeSet::new();
+        for (i, graph) in GRAPHS.iter().enumerate() {
+            for turns in 0..4 {
+                for seed in 0..64 {
+                    let root=[-64,64,-96];
+                    let mut random = Seed(seed);
+                    let selected = graph.choose_root(&mut random);
+                    let extent=bounding_box(root,graph.templates[selected].piece.size,turns);
+                    let center:Pos=std::array::from_fn(|n|if n==1 {root[n]+1} else {(extent.min[n]+extent.max[n])/2});
+                    let bounds=BoundingBox::new(center.map(|v|v-graph.radius),center.map(|v|v+graph.radius));
+                    let placements=graph.layout(selected,root,bounds,turns,&mut random);
+                    assert_eq!(placements.len(),[2,7,11][i], "family {i}, rotation {turns}, seed {seed}");
+                    assert_eq!(placements[0].origin, root);
+                    assert_eq!(placements[0].turns, turns);
+                    for (j,child) in placements.iter().enumerate().skip(1) {
+                        let piece=&graph.templates[child.template];
+                        assert!(!placements[..j].iter().any(|p|p.bounds.intersects(&child.bounds)));
+                        assert!(placements[..j].iter().any(|parent|{
+                            let from=&graph.templates[parent.template];
+                            from.connectors.iter().any(|joint|{
+                                let tip=translated(joint.pos,parent.origin,parent.turns);
+                                let step=rotate(joint.front,parent.turns);
+                                let mut want:Pos=std::array::from_fn(|k|tip[k]+step[k]);
+                                if from.piece.terrain_matching || piece.piece.terrain_matching {
+                                    want[1]=Seed(seed).surface(tip[0],tip[2]);
+                                }
+                                joint.pool.contains(&child.template) && piece.connectors.iter().any(|back|
+                                    joint.target==back.name && translated(back.pos,child.origin,child.turns)==want
+                                        && rotate(back.front,child.turns)==step.map(|k|-k))
+                            })
+                        }));
+                        if piece.piece.id.contains("challenge_room_") {rooms.insert(piece.piece.id);}
+                    }
+                }
+            }
+        }
+        assert_eq!(rooms.len(),2);
+        assert_eq!(ground_aligned_y(62, 3),64);
+        assert_eq!(ground_aligned_y(78, 3),80);
+    }
+}
+
